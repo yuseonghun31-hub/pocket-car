@@ -133,7 +133,7 @@ function newGame() {
   G.storage = [];
   G.dex = { seen: {}, caught: {} };
   G.bag = { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } };
-  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {} };
+  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '' };
   G.story = {};
   G.flags = {};
   G.mapId = 'town';
@@ -235,10 +235,10 @@ function pickStarter(id) {
   Snd.play('catch');
   G.scene = { id: 'starter' };
   say([
-    `차박사: ${eul(mOf(car).name)} 받게!`,
-    '차박사: 야생 자동차는 차키로 잡을 수 있다네. HP를 깎을수록 잘 잡히지.',
-    '차박사: 방향키로 걷고, A로 말을 걸고, B로 메뉴를 열 수 있다네.',
-    '차박사: 동쪽 국도로 나가 보게. 정비소와 상점은 마을 안에 있네.',
+    `${eul(mOf(car).name)} 받게!`,
+    '야생 자동차는 차키로 잡을 수 있다네. HP를 깎을수록 잘 잡히지.',
+    '방향키로 걷고, A로 말을 걸고, B로 메뉴를 열 수 있다네.',
+    '동쪽 국도로 나가 보게. 정비소와 상점은 마을 안에 있네.',
   ], {
     name: '차박사',
     onDone: () => { G.scene = null; runScene('rival1'); },
@@ -319,51 +319,83 @@ function drawQuest() {
   ctx.fillStyle = '#26303c';
   ctx.fillRect(0, 0, SCREEN_W, 18);
   txt('모험 목표', 8, 3, '#f0e8d0', 'left', 10);
-  const b = G.meta.badges || 0;
-  txt(`배지 ${b}/3`, 232, 4, '#e0c67a', 'right', 9);
+  if (G.meta.title) txt(`「${G.meta.title}」`, 122, 4, '#f5d76e', 'center', 8);
+  txt(`배지 ${G.meta.badges || 0}/3`, 232, 4, '#e0c67a', 'right', 9);
 
   const o = objective();
-  panel(6, 20, 228, 64, { fill: '#f8f4e6' });
-  txt(chapterTitle(), 14, 29, '#6d3a8a', 'left', 10);
+  panel(6, 20, 228, 56, { fill: '#f8f4e6' });
+  txt(chapterTitle(), 14, 26, '#6d3a8a', 'left', 10);
   ctx.fillStyle = '#c9c2ae';
-  ctx.fillRect(14, 42, 212, 1);
-  wrapLines(o ? o.text : '모든 목표를 달성했다.', 208, 10).slice(0, 3).forEach((ln, i) => {
-    txt(ln, 14, 46 + i * 12, C.ink, 'left', 10);
+  ctx.fillRect(14, 38, 212, 1);
+  wrapLines(o ? o.text : '모든 목표를 달성했다. 전설의 마스터.', 208, 9).slice(0, 2).forEach((ln, i) => {
+    txt(ln, 14, 42 + i * 11, C.ink, 'left', 9);
   });
-  if (o && o.where) txt(`▸ ${o.where}`, 14, 73, '#3f7a3a', 'left', 8);
+  if (o && o.where) txt(`▸ ${o.where}`, 14, 64, '#3f7a3a', 'left', 8);
 
-  // 배지
+  /* 배지 */
   const badges = [['Route', '국도'], ['Circuit', '서킷'], ['Offroad', '험로']];
   badges.forEach(([k, n], i) => {
-    const x = 16 + i * 46;
+    const x = 12 + i * 40;
     const on = !!G.story['badge' + k];
     ctx.fillStyle = on ? '#e0c060' : '#2a323a';
-    ctx.beginPath(); ctx.arc(x + 10, 92, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 8, 84, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = on ? '#8a6a10' : '#3a444e';
-    ctx.beginPath(); ctx.arc(x + 10, 92, 6, 0, Math.PI * 2); ctx.fill();
-    if (on) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 7, 89, 6, 2); ctx.fillRect(x + 9, 87, 2, 6); }
-    txt(n, x + 10, 103, on ? '#e8dcc0' : '#5a6470', 'center', 8);
+    ctx.beginPath(); ctx.arc(x + 8, 84, 5, 0, Math.PI * 2); ctx.fill();
+    if (on) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 5, 82, 6, 2); ctx.fillRect(x + 7, 80, 2, 6); }
+    txt(n, x + 8, 94, on ? '#e8dcc0' : '#5a6470', 'center', 8);
   });
 
-  // 진행도
-  const doneN = STAGES.filter(s => G.story[s.id]).length;
-  txt('스토리', 152, 89, '#8d9aa6', 'left', 8);
+  /* ECU 단서 3조각 */
+  txt('ECU 단서', 140, 76, '#8d9aa6', 'left', 8);
+  const clue = [['clueF40', 'F40'], ['clueMcl', 'MCL'], ['clueChi', 'CHI']];
+  clue.forEach(([k, n], i) => {
+    const on = !!G.story[k];
+    const x = 140 + i * 30;
+    ctx.fillStyle = on ? '#c99a2e' : '#232c36';
+    ctx.fillRect(x, 86, 26, 11);
+    if (on) {
+      ctx.fillStyle = '#8a6a10';
+      ctx.fillRect(x + 1, 87, 24, 9);
+      ctx.fillStyle = '#fff3b0';
+      ctx.fillRect(x + 3, 89, 2, 2);
+    }
+    txt(n, x + 13, 88, on ? '#fff3b0' : '#4f5a66', 'center', 7);
+  });
+
+  /* 전설 3대 */
+  LEGEND_ORDER.forEach((id, i) => {
+    const on = !!G.story['legend_' + id];
+    const x = 140 + i * 30;
+    txt(on ? '●' : '○', x, 100, on ? '#5fc85f' : '#3a444e', 'left', 7);
+    const label = { f40: 'F40', mclarenf1: 'MCL', chiron: 'CHI' }[id];
+    txt(label, x + 9, 100, on ? '#c8d4c8' : '#5a6470', 'left', 7);
+  });
+
+  const main = STAGES.filter(s => s.chapter <= 5);
   ctx.fillStyle = '#232c36';
-  ctx.fillRect(152, 99, 72, 5);
-  ctx.fillStyle = '#4fa84a';
-  ctx.fillRect(152, 99, Math.round(72 * doneN / STAGES.length), 5);
-  txt(`${doneN}/${STAGES.length}`, 228, 97, '#8d9aa6', 'right', 8);
+  ctx.fillRect(8, 108, 224, 1);
 
-  const idx = Math.max(0, STAGES.findIndex(s => !G.story[s.id]));
-  const nextList = STAGES.slice(idx, idx + 3);
-  nextList.forEach((s, i) => {
-    const y = 114 + i * 11;
-    const done = !!G.story[s.id];
+  /* 다음 목표 2개 */
+  let idx;
+  if (G.story.ending) {
+    idx = STAGES.findIndex(s => o && s.id === o.id);
+    if (idx < 0) idx = STAGES.length;
+  } else {
+    idx = main.findIndex(s => !G.story[s.id]);
+    if (idx < 0) idx = main.length;
+  }
+  STAGES.slice(Math.max(0, idx), Math.max(0, idx) + 2).forEach((st, i) => {
+    const y = 114 + i * 12;
+    const done = !!G.story[st.id];
     const cur = i === 0;
-    let label = `${s.chapter}장 ${s.text}`;
-    while (label.length > 6 && measure(label, 8) > 214) label = label.slice(0, -2);
-    txt(`${done ? '✓' : (cur ? '▶' : '·')} ${label}`, 11, y, cur ? '#ffe9a8' : '#7a8490', 'left', 8);
+    let label = `${st.chapter}장 ${st.text}`;
+    while (label.length > 6 && measure(label, 8) > 220) label = label.slice(0, -2);
+    txt(`${done ? '✓' : (cur ? '▶' : '·')} ${label}`, 10, y, cur ? '#ffe9a8' : '#7a8490', 'left', 8);
   });
+  if (!o) {
+    txt(`도감 ${dexCount()}/${DEX_TOTAL} · 전설 ${legendsCaught()}/3`, 10, 120, '#c8d0c8', 'left', 8);
+    txt('자유 주행 — 도감을 완성해 보자.', 10, 132, '#7a8490', 'left', 8);
+  }
   txt('B 닫기', 232, 148, '#6a7480', 'right', 8);
 }
 
@@ -1012,7 +1044,7 @@ function input(act) {
   Snd.resume();
   if (act === 'sound') { toggleSound(); return; }
 
-  if (G.dialog && G.mode !== 'BATTLE') { if (act === 'a' || act === 'b') dialogInput(); return; }
+  if (G.dialog && G.mode !== 'BATTLE') { dialogInput(act); return; }
 
   switch (G.mode) {
     case 'TITLE': titleInput(act); break;
@@ -1040,7 +1072,8 @@ function pressDir(dir) {
   const b = document.querySelector('.dp[data-act="' + dir + '"]');
   if (b) b.classList.add('on');
   if (G.mode === 'FIELD') {
-    if (!G.dialog && !G.scene && !G.player.moving) beginStep(dir, 0);
+    if (G.dialog || G.scene) input(dir);
+    else if (!G.player.moving) beginStep(dir, 0);
   } else {
     input(dir);
   }
@@ -1081,7 +1114,7 @@ function render() {
   ctx.clearRect(0, 0, SCREEN_W, SCREEN_H);
   switch (G.mode) {
     case 'TITLE': drawTitle(); break;
-    case 'STARTER': drawStarter(); break;
+    case 'STARTER': drawStarter(); if (G.dialog) drawDialog(); break;
     case 'FIELD': drawField(); break;
     case 'MENU': drawMenu(); break;
     case 'PARTY': drawParty(); break;

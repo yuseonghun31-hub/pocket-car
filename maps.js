@@ -74,10 +74,13 @@ const MAPS = {
     },
     npcs: [
       { id: 'villager1', x: 12, y: 8, dir: 'down', sprite: 'villager', name: '마을 주민', lines: ['여기는 모터 타운.', '차키만 있으면 야생 자동차도 주머니에 쏙 들어가지.'] },
-      { id: 'boy', x: 3, y: 12, dir: 'right', sprite: 'villager2', name: '소년', lines: ['누나가 서킷에서 GT3 RS를 봤대!', '풀숲을 걷다 보면 갑자기 튀어나온다고 했어.'] },
-      { id: 'oldman', x: 25, y: 8, dir: 'down', sprite: 'villager', name: '노인', lines: ['요즘 검은 차들이 국도를 어슬렁거려.', '블랙피스톤… 옛날 클래식차를 죄다 긁어모은다는 소문이야.'] },
-      { id: 'girl', x: 17, y: 18, dir: 'left', sprite: 'villager2', name: '소녀', lines: ['광장 분수대는 밤에 불이 들어와.', '동쪽 국도로 나가면 관장 광수 아저씨가 있어.'] },
-      { id: 'mealady', x: 29, y: 19, dir: 'up', sprite: 'villager', name: '주민', lines: ['남쪽 길 끝에 연못이 있어. 조용해서 좋아.'] },
+      { id: 'boy', x: 3, y: 12, dir: 'right', sprite: 'kid', name: '소년', lines: ['누나가 서킷에서 GT3 RS를 봤대!', '풀숲을 걷다 보면 갑자기 튀어나온다고 했어.'] },
+      { id: 'oldman', x: 25, y: 8, dir: 'down', sprite: 'villager', name: '노인', lines: ['요즘 검은 차들이 국도를 어슬렁거려.', '블랙피스톤… 옛날 클래식차의 심장, ECU를 모은다는 소문이야.'] },
+      { id: 'girl', x: 17, y: 18, dir: 'left', sprite: 'kid', name: '소녀', lines: ['광장 분수대는 밤에 불이 들어와.', '동쪽 국도로 나가면 관장 광수 아저씨가 있어.'] },
+      { id: 'mealady', x: 29, y: 19, dir: 'up', sprite: 'clerk', name: '주민', lines: ['남쪽 길 끝에 연못이 있어. 조용해서 좋아.'] },
+      { id: 'mechTown', x: 14, y: 6, dir: 'left', sprite: 'mechanic', name: '정비사', lines: ['정비소는 저 문 안이야. 들어가면 파티가 전부 새것처럼 정비돼.', '차는 달려야 늙지 않아. 배터리보다 엔진 소리를 들어 봐.'] },
+      { id: 'clerkTown', x: 22, y: 6, dir: 'left', sprite: 'clerk', name: '점원', lines: ['차키 상점은 저 문 안이야.', '마스터 키는 비싸지만, 전설 앞에서는 값어치를 하지.'] },
+      { id: 'profTown', x: 8, y: 6, dir: 'left', sprite: 'prof', name: '차박사', lines: ['전설의 카는 세 곳에 잠들어 있네.', '국도 풀숲 · 서킷 피트 · 험로 바위 그늘. 그 심장을 지켜 주게.'] },
       { id: 'rival1', x: 7, y: 7, dir: 'left', sprite: 'rival', name: '라이벌 준', trainer: 'rival1', story: 'rival1', hideIf: 'rival1' },
     ],
     enc: [
@@ -153,8 +156,8 @@ const MAPS = {
       { id: 'hiker', x: 8, y: 18, dir: 'down', sprite: 'villager', name: '등산객', lines: ['풀숲을 걷다 보면 옛날 국민차들이 튀어나와.', 'HP를 깎아 두면 차키가 더 잘 먹는다고!'] },
       { id: 'guide', x: 25, y: 11, dir: 'down', sprite: 'villager2', name: '길 안내원', lines: ['동쪽 끝에 국도 관장 광수 씨가 있어.', '검은 옷 사내들이 길을 막고 있으니 조심해.'] },
       { id: 'rival2', x: 28, y: 10, dir: 'down', sprite: 'rival', name: '라이벌 준', trainer: 'rival2', story: 'rival2', showIf: 'badgeRoute' },
-      { id: 'gang1', x: 33, y: 13, dir: 'left', sprite: 'gang', name: '블랙피스톤 조무래기', trainer: 'gang1', story: 'gang1', hideIf: 'gang1Done' },
-      { id: 'leaderRoute', x: 26, y: 6, dir: 'down', sprite: 'gym1', name: '국도 관장 광수', trainer: 'leaderRoute', story: 'leaderRoute' },
+      { id: 'gang1', x: 33, y: 13, dir: 'left', sprite: 'grunt', name: '블랙피스톤 조무래기', trainer: 'gang1', story: 'gang1', hideIf: 'gang1Done' },
+      { id: 'leaderRoute', x: 26, y: 6, dir: 'down', sprite: 'leaderRoute', name: '국도 관장 광수', trainer: 'leaderRoute', story: 'leaderRoute' },
     ],
     enc: [
       { id: 'pride', min: 3, max: 6, w: 14 },
@@ -234,10 +237,10 @@ const MAPS = {
       '35,13': { to: 'offroad', x: 1, y: 14, dir: 'right' },
     },
     npcs: [
-      { id: 'crew', x: 12, y: 17, dir: 'up', sprite: 'villager2', name: '정비 크루', lines: ['트랙 위에서는 스포츠와 전동이 무섭지.', '터보 키는 비싸지만 그만큼 잘 잡혀.'] },
+      { id: 'crew', x: 12, y: 17, dir: 'up', sprite: 'mechanic', name: '정비 크루', lines: ['트랙 위에서는 스포츠와 전동이 무섭지.', '터보 키는 비싸지만 그만큼 잘 잡혀.'] },
       { id: 'fan', x: 22, y: 11, dir: 'down', sprite: 'villager', name: '관중', lines: ['관장 태훈은 작년 챔피언 결정전에서 한 발差로 졌대.', '아직도 그 얘기만 해.'] },
-      { id: 'gangSpark', x: 5, y: 13, dir: 'left', sprite: 'gang', name: '블랙피스톤 간부 스파크', trainer: 'gangSpark', story: 'gangSpark', hideIf: 'gangSparkDone' },
-      { id: 'leaderCircuit', x: 20, y: 15, dir: 'down', sprite: 'gym2', name: '서킷 관장 태훈', trainer: 'leaderCircuit', story: 'leaderCircuit' },
+      { id: 'gangSpark', x: 5, y: 13, dir: 'left', sprite: 'execSpark', name: '블랙피스톤 간부 스파크', trainer: 'gangSpark', story: 'gangSpark', hideIf: 'gangSparkDone' },
+      { id: 'leaderCircuit', x: 20, y: 15, dir: 'down', sprite: 'leaderCircuit', name: '서킷 관장 태훈', trainer: 'leaderCircuit', story: 'leaderCircuit' },
     ],
     enc: [
       { id: 'avanteN', min: 8, max: 11, w: 10 },
@@ -324,9 +327,9 @@ const MAPS = {
     },
     npcs: [
       { id: 'camper', x: 6, y: 18, dir: 'down', sprite: 'villager', name: '캠핑객', lines: ['험로에는 사륜구동 괴물들만 산다.', '갤로퍼와 랭글러를 조심해.'] },
-      { id: 'rangerKid', x: 17, y: 16, dir: 'down', sprite: 'villager2', name: '랠리 소년', lines: ['불도저 아저씨가 길을 막고 있어.', '관장 민수 씨는 저 언덕 위에 있어!'] },
-      { id: 'gangDoze', x: 12, y: 13, dir: 'left', sprite: 'gang', name: '블랙피스톤 간부 불도저', trainer: 'gangDoze', story: 'gangDoze', hideIf: 'gangDozeDone' },
-      { id: 'leaderOffroad', x: 20, y: 8, dir: 'down', sprite: 'gym3', name: '험로 관장 민수', trainer: 'leaderOffroad', story: 'leaderOffroad' },
+      { id: 'rangerKid', x: 17, y: 16, dir: 'down', sprite: 'kid', name: '랠리 소년', lines: ['불도저 아저씨가 길을 막고 있어.', '관장 민수 씨는 저 언덕 위에 있어!'] },
+      { id: 'gangDoze', x: 12, y: 13, dir: 'left', sprite: 'execDoze', name: '블랙피스톤 간부 불도저', trainer: 'gangDoze', story: 'gangDoze', hideIf: 'gangDozeDone' },
+      { id: 'leaderOffroad', x: 20, y: 8, dir: 'down', sprite: 'leaderOffroad', name: '험로 관장 민수', trainer: 'leaderOffroad', story: 'leaderOffroad' },
     ],
     enc: [
       { id: 'galloper', min: 8, max: 11, w: 14 },
@@ -392,9 +395,10 @@ const MAPS = {
       '0,13': { to: 'offroad', x: 32, y: 14, dir: 'left' },
     },
     npcs: [
-      { id: 'announcer', x: 4, y: 18, dir: 'up', sprite: 'villager', name: '아나운서', lines: ['오늘의 도전자입니다!', '챔피언 차신은 3년째 무패예요.'] },
-      { id: 'bossPiston', x: 8, y: 12, dir: 'right', sprite: 'gang', name: '블랙피스톤 두목 피스톤', trainer: 'bossPiston', story: 'bossPiston', hideIf: 'bossDone' },
+      { id: 'announcer', x: 4, y: 18, dir: 'up', sprite: 'clerk', name: '아나운서', lines: ['오늘의 도전자입니다!', '챔피언 차신은 3년째 무패예요.'] },
+      { id: 'bossPiston', x: 8, y: 12, dir: 'right', sprite: 'boss', name: '블랙피스톤 두목 피스톤', trainer: 'bossPiston', story: 'bossPiston', hideIf: 'bossDone' },
       { id: 'champ', x: 15, y: 8, dir: 'down', sprite: 'champ', name: '챔피언 차신', trainer: 'champ', story: 'champ' },
+      { id: 'legendMaster', x: 18, y: 8, dir: 'down', sprite: 'prof', name: '차박사', story: 'legendMaster', showIf: 'legendAll', hideIf: 'masterDone' },
     ],
     enc: [
       { id: 'gt40', min: 16, max: 19, w: 6 },

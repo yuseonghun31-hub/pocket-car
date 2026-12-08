@@ -401,16 +401,36 @@ function drawField() {
 /* ---------------- 대화 ---------------- */
 function say(lines, opts) {
   opts = opts || {};
+  const portrait = opts.portrait !== undefined ? opts.portrait : portraitKindFor(opts.name);
+  const wrapW = portrait ? 170 : 206;
   const wrapped = [];
-  lines.forEach(l => { wrapLines(l, 206, 11).forEach(x => wrapped.push(x)); });
+  lines.forEach(l => { wrapLines(l, wrapW, 11).forEach(x => wrapped.push(x)); });
   const pages = [];
   for (let i = 0; i < wrapped.length; i += 3) pages.push(wrapped.slice(i, i + 3));
   if (!pages.length) pages.push(['']);
   G.dialog = {
     pages, page: 0, reveal: 0, done: false,
     name: opts.name || null, onDone: opts.onDone || null, speed: opts.speed || 60,
+    portrait, expr: opts.expr || 'normal',
   };
   if (opts.cine) G.dialog.cine = true;
+}
+
+/* ---------------- 선택지 ---------------- */
+function choose(lines, options, opts) {
+  opts = opts || {};
+  const portrait = opts.portrait !== undefined ? opts.portrait : portraitKindFor(opts.name);
+  const wrapW = portrait ? 168 : 202;
+  const wrapped = [];
+  lines.forEach(l => { wrapLines(l, wrapW, 10).forEach(x => wrapped.push(x)); });
+  while (wrapped.length > 2) wrapped.pop();
+  G.dialog = {
+    pages: [wrapped.length ? wrapped : ['']], page: 0, reveal: 0, done: false,
+    name: opts.name || null, speed: 90, portrait, expr: opts.expr || 'tense',
+    choice: { options: options.map(o => ({ label: o.label })), cursor: opts.cursor || 0 },
+    onPick: (i) => { if (opts.onPick) opts.onPick(i, options[i]); },
+  };
+  Snd.play('select');
 }
 
 function updateDialog(dt) {
@@ -423,10 +443,24 @@ function updateDialog(dt) {
   } else d.done = true;
 }
 
-function dialogInput() {
+function dialogInput(act) {
   const d = G.dialog;
   if (!d) return false;
   if (!d.done) { d.reveal = 999; d.done = true; return true; }
+  if (d.choice) {
+    const c = d.choice, n = c.options.length;
+    if (act === 'up') { c.cursor = (c.cursor + n - 1) % n; Snd.play('cursor'); return true; }
+    if (act === 'down') { c.cursor = (c.cursor + 1) % n; Snd.play('cursor'); return true; }
+    if (act === 'a' || act === 'b' || act === 'start') {
+      Snd.play('select');
+      const pick = c.cursor, cb = d.onPick;
+      G.dialog = null;
+      if (cb) cb(pick);
+      return true;
+    }
+    return true;
+  }
+  if (act && act !== 'a' && act !== 'b' && act !== 'start') return true;
   if (d.page < d.pages.length - 1) {
     d.page++; d.reveal = 0; d.done = false;
     Snd.play('cursor');
@@ -655,19 +689,25 @@ function handleTrigger(trg) {
     Snd.play('heal');
     saveAll();
     updateHUD();
-    say(['정비소 직원: 어서 오세요!', '파티 자동차를 전부 정비했습니다. 엔진도 차키도 새것처럼!'], { name: '정비소' });
+    say(['어서 오세요!', '파티 자동차를 전부 정비했습니다. 엔진도 차키도 새것처럼!'], { name: '정비소' });
   } else if (trg.act === 'shop') {
     openShop();
   } else if (trg.act === 'lab') {
     const caught = dexCount();
-    const lines = [`차박사: 어서 오게. 도감은 ${caught}/${DEX_TOTAL} 채웠군.`];
-    if (caught >= DEX_TOTAL) lines.push('차박사: 전부 모았다고?! 자네는 진짜 차신이야!');
-    else if (caught >= 20) lines.push('차박사: 훌륭하군! 이제 슈퍼카와 전설만 남았어.');
-    else lines.push('차박사: 풀숲과 서킷, 험로를 오가며 차키를 던져 보게.');
-    lines.push('차박사: 상성은 스포츠→머슬→오프로드→클래식→전동→스포츠 순환이라네.');
-    if (caught < DEX_TOTAL) lines.push('차박사: 그리고… 각 지역 깊은 곳에 전설의 카 세 대가 잠들어 있다네. 마스터 키를 아껴 두게.');
+    const lines = [`어서 오게. 도감은 ${caught}/${DEX_TOTAL} 채웠군.`];
+    if (caught >= DEX_TOTAL) lines.push('전부 모았다고?! 자네는 진짜 차신이야!');
+    else if (caught >= 20) lines.push('훌륭하군! 이제 슈퍼카와 전설만 남았어.');
+    else lines.push('풀숲과 서킷, 험로를 오가며 차키를 던져 보게.');
+    lines.push('상성은 스포츠→머슬→오프로드→클래식→전동→스포츠 순환이라네.');
+    const clues = ['clueF40', 'clueMcl', 'clueChi'].filter(k => G.story[k]).length;
+    if (clues > 0) lines.push(`블랙피스톤이 노린 ECU 단서를 ${clues}/3 확인했군.`);
+    if (caught < DEX_TOTAL) lines.push('그리고… 각 지역 깊은 곳에 전설의 카 세 대가 잠들어 있다네. 마스터 키를 아껴 두게.');
+    const nL = (typeof legendsCaught === 'function') ? legendsCaught() : 0;
+    if (nL > 0) lines.push(`전설의 심장을 ${nL}/3 지켰군. 그 심장들이 자네를 기억할 걸세.`);
+    if (nL >= 3 && G.story.champDone && !G.story.masterDone) lines.push('세 대가 모두 모였네. 챔피언 서킷에서 기다리겠네 — 마지막 주행을 하지.');
+    if (G.meta.title) lines.push(`자네의 칭호는 「${G.meta.title}」이라네.`);
     const obj = objective();
-    if (obj) lines.push(`차박사: 지금 할 일은 말이지, ${obj.text}`);
+    if (obj) lines.push(`지금 할 일은 말이지, ${obj.text}`);
     say(lines, { name: '차박사' });
   } else if (trg.act === 'sign') {
     say(trg.lines || ['...'], { name: '표지판' });

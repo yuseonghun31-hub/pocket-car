@@ -695,8 +695,16 @@ function* catchGen(kind) {
       G.story['legend_' + car.id] = true;
       saveStory();
       savePart('meta');
+      syncLegendFlags();
       Snd.play('badge');
       yield msg('전설의 카가 주인을 인정했다! 도감에 [전설]로 기록됐다.');
+      const n = legendsCaught();
+      if (n >= 3) {
+        yield msg('차박사(무전): 세 대가 모두…! 챔피언 서킷으로 오게. 마지막 이야기를 하지.', null, 1300);
+        toast('전설 3대 완성 · 챔피언 서킷으로!', 3.2);
+      } else {
+        yield msg(`차박사(무전): 전설이 ${n}대째군. 나머지 심장도 부탁하네.`, null, 1100);
+      }
       toast('전설의 카 획득!', 2.8);
     }
     if (where === 'storage') yield msg('파티가 가득 차서 차고에 보관했다.', null, 900);
@@ -1032,13 +1040,32 @@ function drawBattle() {
   const po = carOffset('p');
   drawCarSprite(mOf(pa), 6 + po.dx, 44 + bobP + po.dy, false, 'p');
 
-  /* 배기 연기 */
-  if (Math.random() < 0.18) {
+  /* 배기 연기 · 머플러 불꽃 */
+  if (Math.random() < 0.22) {
     pushParticle({ kind: 'puff', x: 190 + rnd(-4, 4), y: 62 + rnd(-2, 2), vx: rnd(4, 14), vy: rnd(-14, -4), t: 0, dur: 0.7, size: 2, color: '#cfd3da', grav: -6 });
   }
-  if (Math.random() < 0.14) {
+  if (Math.random() < 0.18) {
     pushParticle({ kind: 'puff', x: 12 + rnd(-3, 3), y: 98 + rnd(-2, 2), vx: rnd(-14, -4), vy: rnd(-14, -4), t: 0, dur: 0.7, size: 2, color: '#cfd3da', grav: -6 });
   }
+  if (Math.random() < 0.16) {
+    pushParticle({ kind: 'flame', x: 193 + rnd(-2, 2), y: 63, vx: rnd(6, 16), vy: rnd(-6, 2), t: 0, dur: 0.22, size: 2, color: '#ff9a3c', grav: -10 });
+  }
+  if (Math.random() < 0.14) {
+    pushParticle({ kind: 'flame', x: 8 + rnd(-2, 2), y: 99, vx: rnd(-16, -6), vy: rnd(-6, 2), t: 0, dur: 0.22, size: 2, color: '#ff9a3c', grav: -10 });
+  }
+  if (Math.random() < 0.05) {
+    pushParticle({ kind: 'flame', x: 194, y: 63, vx: rnd(10, 24), vy: rnd(-4, 4), t: 0, dur: 0.16, size: 3, color: '#ffe27a', grav: 0 });
+    pushParticle({ kind: 'spark', x: 194, y: 63, vx: rnd(8, 26), vy: rnd(-20, -2), t: 0, dur: 0.3, size: 2, color: '#ffd36a', grav: 30 });
+  }
+  if (Math.random() < 0.05) {
+    pushParticle({ kind: 'flame', x: 6, y: 99, vx: rnd(-24, -10), vy: rnd(-4, 4), t: 0, dur: 0.16, size: 3, color: '#ffe27a', grav: 0 });
+    pushParticle({ kind: 'spark', x: 6, y: 99, vx: rnd(-26, -8), vy: rnd(-20, -2), t: 0, dur: 0.3, size: 2, color: '#ffd36a', grav: 30 });
+  }
+
+  /* 전조등 바닥 광원 */
+  ctx.fillStyle = 'rgba(255,242,190,0.16)';
+  ctx.beginPath(); ctx.ellipse(120, 64, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(64, 101, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
 
   /* 파티클 */
   for (const p of B.fx) {

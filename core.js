@@ -135,9 +135,10 @@ function loadGame() {
     };
   }
   if (meta && typeof meta === 'object') {
-    G.meta = Object.assign({ sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {} }, meta);
+    G.meta = Object.assign({ sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '' }, meta);
   }
   G.story = (meta && meta.story && typeof meta.story === 'object') ? meta.story : {};
+  if (typeof syncLegendFlags === 'function') syncLegendFlags();
 
   /* --- 구 세이브 마이그레이션: 배지/챔피언 기록에서 스토리 진행 복원 --- */
   const b = G.meta.badges || 0;
@@ -645,7 +646,12 @@ function drawCarPixels(g, model, px, flip) {
       const half = Math.round(Math.sqrt(Math.max(0, r * r - dy * dy)) + 0.15);
       P(cx - half, cy + dy, half * 2 + 1, 1, tire);
     }
-    P(cx, cy, 1, 1, '#c6ccd4');
+    /* 휠 림 + 스포크 */
+    P(cx - 1, cy, 1, 1, '#8a9198');
+    P(cx + 1, cy, 1, 1, '#8a9198');
+    P(cx, cy - 1, 1, 1, '#8a9198');
+    P(cx, cy + 1, 1, 1, '#8a9198');
+    P(cx, cy, 1, 1, '#d8dee6');
   };
 
   const prof = SHAPE_PROFILES[sp.sh] || SHAPE_PROFILES.sedan;
@@ -686,6 +692,26 @@ function drawCarPixels(g, model, px, flip) {
   P(bx1 - 1, 13, 2, 2, trim);
   P(bx1 - 1, 10, 1, 2, lamp);
   P(bx0, 10, 1, 2, tail);
+
+  /* 바디 반사광 — 지붕·보닛 위쪽 모서리에만 얇게 */
+  rows.slice(0, 3).forEach((r, i) => {
+    if (i === 0) P(r[1] + 2, r[0], Math.max(0, r[2] - r[1] - 3), 1, lite);
+    else P(r[1] + 3, r[0], 2, 1, shade(body, 0.42));
+  });
+  P(bx1 - 8, 12, 3, 1, shade(body, 0.24));
+  P(bx0 + 3, 12, 4, 1, shade(body, 0.18));
+
+  /* 헤드라이트 · 테일라이트 발광 */
+  if (px >= 2) {
+    P(bx1 - 1, 10, 1, 1, '#fffbe0');
+    P(bx1 - 3, 8, 5, 5, 'rgba(255,236,150,0.12)');
+    P(bx1, 10, 2, 2, 'rgba(255,248,210,0.22)');
+    P(bx0 - 1, 10, 1, 1, '#ff8e7a');
+    P(bx0 - 2, 8, 4, 4, 'rgba(224,60,50,0.14)');
+  }
+  /* 머플러 배기구 */
+  P(bx0 - 2, 16, 2, 1, '#4a5058');
+  P(bx0 - 2, 15, 1, 1, '#8e959e');
 
   if (sp.sh === 'rally') {
     P(RWX - 4, WO - 4, 9, 2, darker);
@@ -763,15 +789,16 @@ function drawCarPixels(g, model, px, flip) {
   }
 }
 
-/* ---------------- 픽셀 스프라이트: 인물 (24x30 · F1 레이싱 슈트) ---------------- */
+/* ---------------- 픽셀 스프라이트: 인물 (24x30 · 역할별 고유 복장) ---------------- */
 const PW = 24, PH = 30;
 const INK = '#12121c';
 
-/* 역할별 레이싱 슈트 팔레트 */
+/* 역할별 팔레트 — 외곽선(INK) + 2~3단 명암(suitL/suit/suitD) */
 const RACER = {
-  /* 주인공 — 슈마허 시그니처 페라리 레드 + 화이트/골드 */
+  /* 주인공 — 레드/화이트 F1 레이싱 슈트 + 바이저 헬멧 */
   player: {
     suit: '#d21f2e', suitD: '#8e1119', suitL: '#f0525a',
+    pant: '#c11b28', pantD: '#7d0f16', pantL: '#e8454f',
     trim: '#f8f2e4', trimD: '#cfc5ae', trimL: '#ffffff',
     gold: '#e9c45c', goldD: '#a9822a',
     head: 'helmet', helm: '#d21f2e', helmD: '#8e1119', helmL: '#f4686e',
@@ -782,100 +809,188 @@ const RACER = {
     boot: '#1c1e27', bootD: '#0b0c10', bootL: '#3c4050', glove: '#23262f',
     belt: '#191a21', buckle: '#e9c45c',
   },
-  /* 라이벌 준 — 로얄 블루 + 화이트, 뾰족한 헤어 */
+  /* 라이벌 준 — 다크블루/네온그린 레이싱 재킷 + 뾰족한 헤어 */
   rival: {
-    suit: '#3053c2', suitD: '#1c3278', suitL: '#587ce8',
-    trim: '#f2f4fa', trimD: '#c6cbdb', trimL: '#ffffff',
-    gold: '#dfe6f4', goldD: '#9aa6bd',
-    head: 'hair', helm: '#35231a', helmD: '#20130b', helmL: '#513528',
+    suit: '#22315e', suitD: '#121c3a', suitL: '#3d5390',
+    pant: '#2a2c38', pantD: '#15161e', pantL: '#424552',
+    trim: '#a6f04a', trimD: '#5f9a1e', trimL: '#e0ffa8',
+    gold: '#cfe0f4', goldD: '#8090b8',
+    head: 'spiky', helm: '#22315e', helmD: '#121c3a', helmL: '#3d5390',
     visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
-    hair: '#3a2619', hairD: '#1d1109',
+    hair: '#2c1e13', hairD: '#160d06', band: '#a6f04a',
     skin: '#f2c096', skinD: '#cb9066', skinL: '#ffdcb4',
     mouth: '#a2503a', eye: '#1c1a24',
     boot: '#1c1e27', bootD: '#0b0c10', bootL: '#3c4050', glove: '#23262f',
-    belt: '#191a21', buckle: '#e9c45c',
+    belt: '#191a21', buckle: '#a6f04a',
   },
-  /* 차박사 — 화이트/실버 피트 크루 치프 + 헤드셋·고글 */
-  doc: {
+  /* 차박사 — 흰 연구원 가운 + 안경 + 클립보드 */
+  prof: {
     suit: '#eef1f6', suitD: '#b4bccb', suitL: '#ffffff',
+    pant: '#48505f', pantD: '#2b313c', pantL: '#6a7484',
     trim: '#2f6fb8', trimD: '#1d4d86', trimL: '#7fb4e8',
     gold: '#d8dde8', goldD: '#9aa2b2',
-    head: 'goggle', helm: '#cfd3dc', helmD: '#98a0ad', helmL: '#f2f5fa',
+    head: 'glasses', helm: '#cfd3dc', helmD: '#98a0ad', helmL: '#f2f5fa',
     visor: '#28405f', visorD: '#16233a', visorL: '#9fd0f2',
-    hair: '#d9dbe2', hairD: '#a4a8b2',
+    hair: '#cfd3dc', hairD: '#98a0ad',
     skin: '#f2c096', skinD: '#cb9165', skinL: '#ffdcb4',
     mouth: '#a8513c', eye: '#1c1a24',
     boot: '#3a4050', bootD: '#22262e', bootL: '#5a6270', glove: '#2b303c',
     belt: '#2b303c', buckle: '#c8ceda',
+    coat: 1, hold: 'clip', acc: '#2f6fb8', accL: '#7fb4e8',
   },
-  /* 블랙피스톤단 — 올블랙 + 네온 레드 */
-  gang: {
-    suit: '#282932', suitD: '#141519', suitL: '#40424e',
+  /* 블랙피스톤 조무래기 — 올블랙 정비복 + 붉은 BP 마크 + 선글라스 */
+  grunt: {
+    suit: '#26272e', suitD: '#131418', suitL: '#40424e',
+    pant: '#22232a', pantD: '#101115', pantL: '#3a3c46',
     trim: '#e0243a', trimD: '#8e0f1f', trimL: '#ff6072',
     gold: '#e0243a', goldD: '#8e0f1f',
-    head: 'full', helm: '#1d1e26', helmD: '#0c0d12', helmL: '#353742',
+    head: 'shades', helm: '#1d1e26', helmD: '#0c0d12', helmL: '#353742',
     visor: '#d81f30', visorD: '#7a0f1c', visorL: '#ff7a86',
     hair: '#1a1618', hairD: '#0d0b0c',
     skin: '#e8bc94', skinD: '#bd9068', skinL: '#ffd4a8',
     mouth: '#8a4038', eye: '#14141a',
     boot: '#111116', bootD: '#07070a', bootL: '#2c2d38', glove: '#1a1b22',
     belt: '#111116', buckle: '#e0243a',
+    overall: 1, cloth: '#1c1d24', clothD: '#0e0f13', clothL: '#2e3038', mark: 'BP', acc: '#e0243a',
   },
-  /* 국도 관장 광수 — 에메랄드 + 골드 */
-  gym1: {
-    suit: '#17936b', suitD: '#0d684a', suitL: '#32c796',
-    trim: '#e9c45c', trimD: '#a9822a', trimL: '#fff0b8',
-    gold: '#e9c45c', goldD: '#a9822a',
-    head: 'helmet', helm: '#17936b', helmD: '#0d684a', helmL: '#3cd39e',
-    visor: '#1d3a48', visorD: '#11232c', visorL: '#9fe0e8',
-    hair: '#241c14', hairD: '#140e08',
+  /* 간부 스파크 — 번개 옐로 아머드 재킷 + 고글 */
+  execSpark: {
+    suit: '#e8c23a', suitD: '#a8861a', suitL: '#ffe27a',
+    pant: '#2b2c34', pantD: '#15161b', pantL: '#43454f',
+    trim: '#26272e', trimD: '#131418', trimL: '#4a4c58',
+    gold: '#fff0a8', goldD: '#c8a02e',
+    head: 'goggle', helm: '#26272e', helmD: '#131418', helmL: '#4a4c58',
+    visor: '#ffe14a', visorD: '#a8861a', visorL: '#fff6b8',
+    hair: '#2a2118', hairD: '#150e08',
     skin: '#e9b88c', skinD: '#c08a5e', skinL: '#fbcf9e',
     mouth: '#a04c38', eye: '#1c1a24',
-    boot: '#20242c', bootD: '#0f1116', bootL: '#3e4450', glove: '#232a30',
-    belt: '#1b2028', buckle: '#e9c45c',
+    boot: '#1c1e27', bootD: '#0b0c10', bootL: '#3c4050', glove: '#26272e',
+    belt: '#191a21', buckle: '#ffe14a',
+    mark: 'bolt', acc: '#26272e', accL: '#fff6b8',
   },
-  /* 서킷 관장 태훈 — 퍼플 */
-  gym2: {
-    suit: '#7c40cc', suitD: '#522690', suitL: '#a76cee',
-    trim: '#f0e8ff', trimD: '#c3b2e0', trimL: '#ffffff',
-    gold: '#e9c45c', goldD: '#a9822a',
-    head: 'cap', helm: '#7c40cc', helmD: '#522690', helmL: '#a76cee',
-    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
-    hair: '#2a2118', hairD: '#170f08',
-    skin: '#f2c096', skinD: '#cb9165', skinL: '#ffdcb4',
-    mouth: '#a8513c', eye: '#1c1a24',
-    boot: '#20242c', bootD: '#0f1116', bootL: '#3e4450', glove: '#232a30',
-    belt: '#1b1d24', buckle: '#e9c45c',
-  },
-  /* 험로 관장 민수 — 오렌지 */
-  gym3: {
-    suit: '#e8781f', suitD: '#b05310', suitL: '#ffa24c',
+  /* 간부 불도저 — 중장비 오렌지 아머드 재킷 + 안전모 */
+  execDoze: {
+    suit: '#e8781f', suitD: '#a84e0c', suitL: '#ffa24c',
+    pant: '#3a3630', pantD: '#211f1b', pantL: '#57524a',
     trim: '#2c2e37', trimD: '#15161b', trimL: '#5a5e6a',
     gold: '#ffd45e', goldD: '#c29a26',
-    head: 'cap', helm: '#e8781f', helmD: '#b05310', helmL: '#ffa24c',
+    head: 'hardhat', helm: '#f0c040', helmD: '#b08a18', helmL: '#ffe89a',
     visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
     hair: '#3a2a1a', hairD: '#211608',
     skin: '#dcac80', skinD: '#b8825a', skinL: '#f7cba0',
     mouth: '#9a4a36', eye: '#1c1a24',
     boot: '#2a2a30', bootD: '#14141a', bootL: '#4a4a54', glove: '#2a2a30',
     belt: '#1b1d24', buckle: '#ffd45e',
+    mark: 'stripe', acc: '#2c2e37', accL: '#ffd45e',
   },
-  /* 챔피언 차신 — 골드/화이트 */
-  champ: {
-    suit: '#e9c45c', suitD: '#a9822a', suitL: '#fff2b8',
-    trim: '#fbfaf4', trimD: '#cdc8b4', trimL: '#ffffff',
+  /* 두목 피스톤 — 롱코트 + 붉은 망토/깃 + 선글라스 */
+  boss: {
+    suit: '#1b1c24', suitD: '#0b0c11', suitL: '#343643',
+    pant: '#151620', pantD: '#08090d', pantL: '#2a2c38',
+    trim: '#b81f2c', trimD: '#6e0f18', trimL: '#ff5468',
+    gold: '#b81f2c', goldD: '#6e0f18',
+    head: 'shades', helm: '#1b1c24', helmD: '#0b0c11', helmL: '#343643',
+    visor: '#c41230', visorD: '#6e0f18', visorL: '#ff6a7a',
+    hair: '#d8d4c8', hairD: '#a8a498',
+    skin: '#e0b48c', skinD: '#b8885e', skinL: '#f7cf9e',
+    mouth: '#8a4038', eye: '#14141a',
+    boot: '#111116', bootD: '#07070a', bootL: '#2c2d38', glove: '#16171d',
+    belt: '#0f1014', buckle: '#b81f2c',
+    coat: 2, cape: 1, capeC: '#a5151f', capeD: '#6e0f18', capeL: '#d83542',
+    mark: 'BP', acc: '#b81f2c', accL: '#ff5468',
+  },
+  /* 국도 관장 광수 — 투어링 재킷(에메랄드/골드) */
+  leaderRoute: {
+    suit: '#17936b', suitD: '#0d684a', suitL: '#32c796',
+    pant: '#2a3038', pantD: '#151a20', pantL: '#454d58',
+    trim: '#e9c45c', trimD: '#a9822a', trimL: '#fff0b8',
+    gold: '#e9c45c', goldD: '#a9822a',
+    head: 'cap', helm: '#17936b', helmD: '#0d684a', helmL: '#3cd39e',
+    visor: '#1d3a48', visorD: '#11232c', visorL: '#9fe0e8',
+    hair: '#241c14', hairD: '#140e08',
+    skin: '#e9b88c', skinD: '#c08a5e', skinL: '#fbcf9e',
+    mouth: '#a04c38', eye: '#1c1a24',
+    boot: '#20242c', bootD: '#0f1116', bootL: '#3e4450', glove: '#232a30',
+    belt: '#1b2028', buckle: '#e9c45c', mark: 'zip',
+  },
+  /* 서킷 관장 태훈 — 샴페인 골드 레이싱 슈트 */
+  leaderCircuit: {
+    suit: '#e2cd96', suitD: '#a8925c', suitL: '#fbf3d2',
+    pant: '#cbb47c', pantD: '#8f7a46', pantL: '#efe0b4',
+    trim: '#fbf7ea', trimD: '#c9c0a4', trimL: '#ffffff',
     gold: '#8a6a1a', goldD: '#5e4710',
-    head: 'helmet', helm: '#26262f', helmD: '#13131a', helmL: '#454652',
+    head: 'helmet', helm: '#e2cd96', helmD: '#a8925c', helmL: '#fbf3d2',
+    visor: '#4a3a1e', visorD: '#2a2010', visorL: '#e8d090',
+    hair: '#2a2118', hairD: '#170f08',
+    skin: '#f2c096', skinD: '#cb9165', skinL: '#ffdcb4',
+    mouth: '#a8513c', eye: '#1c1a24',
+    boot: '#20242c', bootD: '#0f1116', bootL: '#3e4450', glove: '#2b303c',
+    belt: '#2a2620', buckle: '#fbf7ea', mark: 'stripe',
+  },
+  /* 험로 관장 민수 — 사막 오프로드 조끼 + 모자 */
+  leaderOffroad: {
+    suit: '#c9a86c', suitD: '#96773f', suitL: '#e8d0a0',
+    pant: '#5a5444', pantD: '#322e24', pantL: '#7d765f',
+    trim: '#8a5a2a', trimD: '#5a3715', trimL: '#c08a4a',
+    gold: '#ffd45e', goldD: '#c29a26',
+    head: 'hat', helm: '#8a6a44', helmD: '#5a4128', helmL: '#b08a5c',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#3a2a1a', hairD: '#211608',
+    skin: '#dcac80', skinD: '#b8825a', skinL: '#f7cba0',
+    mouth: '#9a4a36', eye: '#1c1a24',
+    boot: '#2a2a30', bootD: '#14141a', bootL: '#4a4a54', glove: '#6a5236',
+    belt: '#3a3020', buckle: '#ffd45e',
+    vest: 1, cloth: '#e8c48a', clothD: '#b08a5a', clothL: '#ffe0b0',
+  },
+  /* 챔피언 차신 — 블랙&골드 챔피언 슈트 + 월계관 */
+  champ: {
+    suit: '#23242c', suitD: '#101117', suitL: '#3e404c',
+    pant: '#1e1f26', pantD: '#0c0d12', pantL: '#363845',
+    trim: '#e9c45c', trimD: '#a9822a', trimL: '#fff2b8',
+    gold: '#e9c45c', goldD: '#a9822a',
+    head: 'helmet', helm: '#23242c', helmD: '#101117', helmL: '#3e404c',
     visor: '#e9c45c', visorD: '#8a6a1a', visorL: '#fff2b8',
     hair: '#20202a', hairD: '#101018',
     skin: '#e9b88c', skinD: '#c08a5e', skinL: '#fbcf9e',
     mouth: '#a04c38', eye: '#1c1a24',
-    boot: '#1a1a22', bootD: '#0b0b10', bootL: '#38394a', glove: '#23242c',
-    belt: '#1a1a22', buckle: '#fbfaf4',
+    boot: '#101117', bootD: '#06060a', bootL: '#2e303c', glove: '#1a1a22',
+    belt: '#101117', buckle: '#e9c45c',
+    laurel: 1, mark: 'stripe',
+  },
+  /* 정비사 — 파란 오버롤 + 캡 */
+  mechanic: {
+    suit: '#3a5a9a', suitD: '#223a6c', suitL: '#5a7ec2',
+    pant: '#35538f', pantD: '#1e3363', pantL: '#5377b8',
+    trim: '#e8e2cc', trimD: '#bdb69c', trimL: '#ffffff',
+    gold: '#e8b04a', goldD: '#a87c22',
+    head: 'cap', helm: '#3a5a9a', helmet: '#3a5a9a', helmD: '#223a6c', helmL: '#5a7ec2',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#2e2620', hairD: '#191310',
+    skin: '#eec096', skinD: '#c78f64', skinL: '#fbcf9e',
+    mouth: '#a2503a', eye: '#1c1a24',
+    boot: '#2a2622', bootD: '#151210', bootL: '#4a443c', glove: '#2a2a2e',
+    belt: '#1b1d24', buckle: '#c8c2aa',
+    overall: 1, cloth: '#3a5a9a', clothD: '#223a6c', clothL: '#5a7ec2', hold: 'wrench',
+  },
+  /* 상점 점원 — 앞치마 + 미소 */
+  clerk: {
+    suit: '#3f7a5a', suitD: '#26553c', suitL: '#5fa880',
+    pant: '#2f333c', pantD: '#191c22', pantL: '#4a4f5a',
+    trim: '#f0e6cc', trimD: '#c4bda2', trimL: '#ffffff',
+    gold: '#e8b04a', goldD: '#a87c22',
+    head: 'hair', helm: '#3f7a5a', helmD: '#26553c', helmL: '#5fa880',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#4a3020', hairD: '#241608',
+    skin: '#f2c69e', skinD: '#cb9569', skinL: '#ffe0ba',
+    mouth: '#b0503a', eye: '#1c1a24',
+    boot: '#24262c', bootD: '#121318', bootL: '#42444e', glove: '#2a2a2e',
+    belt: '#1b1d24', buckle: '#f0e6cc',
+    apron: 1, cloth: '#f0e6cc', clothD: '#c4bda2', clothL: '#fffaf0', smile: 1,
   },
   /* 마을 주민 — 피트 크루 점프슈트(네이비) */
   villager: {
     suit: '#33477e', suitD: '#1d2b52', suitL: '#546ead',
+    pant: '#2d3f70', pantD: '#182449', pantL: '#4a639c',
     trim: '#e8e2cc', trimD: '#bdb69c', trimL: '#ffffff',
     gold: '#e8b04a', goldD: '#a87c22',
     head: 'cap', helm: '#33477e', helmD: '#1d2b52', helmL: '#546ead',
@@ -889,6 +1004,7 @@ const RACER = {
   /* 마을 주민2 — 피트 크루 점프슈트(틸) */
   villager2: {
     suit: '#2b7a72', suitD: '#175049', suitL: '#4fb0a4',
+    pant: '#26695f', pantD: '#124039', pantL: '#45a196',
     trim: '#f0e8d0', trimD: '#c4bda2', trimL: '#ffffff',
     gold: '#e8b04a', goldD: '#a87c22',
     head: 'cap', helm: '#2b7a72', helmD: '#175049', helmL: '#4fb0a4',
@@ -899,9 +1015,29 @@ const RACER = {
     boot: '#24262c', bootD: '#121318', bootL: '#42444e', glove: '#2a2a2e',
     belt: '#1b1d24', buckle: '#c8c2aa',
   },
+  /* 마을 아이 — 노란 티셔츠 + 모자 */
+  kid: {
+    suit: '#e8b04a', suitD: '#b07f22', suitL: '#ffd47a',
+    pant: '#3a5a8a', pantD: '#22395c', pantL: '#5578ab',
+    trim: '#3f6fb8', trimD: '#224a86', trimL: '#7fb0e8',
+    gold: '#e8e2cc', goldD: '#b0a98c',
+    head: 'cap', helm: '#3f6fb8', helmD: '#224a86', helmL: '#7fb0e8',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#4a3020', hairD: '#241608',
+    skin: '#f7cfa4', skinD: '#d09c70', skinL: '#ffe8c4',
+    mouth: '#b0503a', eye: '#1c1a24',
+    boot: '#3a3a44', bootD: '#1e1e26', bootL: '#5a5a66', glove: '#3a3a44',
+    belt: '#3a3a44', buckle: '#e8e2cc',
+  },
 };
-RACER.racer = RACER.gym1;
-RACER.ranger = RACER.gym3;
+/* 구 세이브·옛 맵 스프라이트 이름 호환 별칭 */
+RACER.doc = RACER.prof;
+RACER.gang = RACER.grunt;
+RACER.gym1 = RACER.leaderRoute;
+RACER.gym2 = RACER.leaderCircuit;
+RACER.gym3 = RACER.leaderOffroad;
+RACER.racer = RACER.leaderRoute;
+RACER.ranger = RACER.leaderOffroad;
 
 function rect(g, x, y, w, h, c) {
   if (!c || w <= 0 || h <= 0) return;
@@ -938,108 +1074,248 @@ function outlineSprite(c) {
    ========================================================= */
 function paintFront(g, K, f, back) {
   const R = (x, y, w, h, c) => rect(g, x, y, w, h, c);
-  const B = (f === 1 || f === 3) ? -1 : 0;            /* 상체 흔들림 */
-  const sw = f === 1 ? 1 : (f === 3 ? -1 : 0);        /* 팔 스윙 */
+  const B = (f === 1 || f === 3) ? -1 : 0;
+  const sw = f === 1 ? 1 : (f === 3 ? -1 : 0);
+  const t = 13 + B;
+
+  /* ---------- 망토 (몸 뒤) ---------- */
+  if (K.cape) {
+    if (back) {
+      R(5, t - 1, 14, 13, K.capeC);
+      R(6, t - 1, 12, 11, K.capeL || K.capeC);
+      R(9, t + 2, 1, 9, K.capeD);
+      R(14, t + 1, 1, 10, K.capeD);
+      R(5, t + 11, 14, 2, K.capeD);
+    } else {
+      R(1, t, 3, 15, K.capeC);
+      R(20, t, 3, 15, K.capeC);
+      R(1, t, 1, 15, K.capeL || K.capeC);
+      R(22, t, 1, 15, K.capeD);
+      R(0, t + 13, 4, 2, K.capeD);
+      R(20, t + 13, 4, 2, K.capeD);
+      R(5, t, 2, 2, K.capeC);
+      R(17, t, 2, 2, K.capeC);
+    }
+  }
 
   /* ---------- 다리 ---------- */
-  [[7, f === 1 ? 2 : 0, -1], [13, f === 3 ? 2 : 0, 1]].forEach(([x, lift, side]) => {
+  const pC = K.pant || K.suit, pD = K.pantD || K.suitD, pL = K.pantL || K.suitL;
+  [[7, f === 1 ? 2 : 0], [13, f === 3 ? 2 : 0]].forEach(([x, lift]) => {
     const top = 22 + B;
-    const h = 8 - B - lift;                   /* 발끝 y=29 */
-    R(x, top, 4, h, K.suitD);                 /* 바지 */
-    R(x, top, 3, h - 2, K.suit);
-    R(x + 2, top, 1, h - 2, K.suitD);
-    R(x, top, 3, 1, K.suitL);                 /* 허벅지 하이라이트 */
-    R(x, top + 1, 1, h - 4, K.suitD);         /* 바깥 그늘 */
-    R(x - 1, top + h - 2, 5, 2, K.boot);      /* 부츠 */
+    const h = 8 - B - lift;
+    R(x, top, 4, h, pD);
+    R(x, top, 3, h - 2, pC);
+    R(x + 2, top, 1, h - 2, pD);
+    R(x, top, 3, 1, pL);
+    R(x, top + 1, 1, h - 4, pD);
+    R(x - 1, top + h - 2, 5, 2, K.boot);
     R(x - 1, top + h - 2, 3, 1, K.bootL || K.boot);
     R(x - 1, top + h - 1, 5, 1, K.bootD);
     R(x, top + h - 3, 1, 1, K.gold);
   });
 
   /* ---------- 몸통 ---------- */
-  const t = 13 + B;
-  R(9, t, 6, 1, K.suitD);                     /* 목 */
+  R(9, t, 6, 1, K.suitD);
   R(11, t, 2, 1, K.trimD);
-  R(5, t + 1, 14, 2, K.suit);                 /* 어깨 */
+  R(5, t + 1, 14, 2, K.suit);
   R(6, t + 1, 12, 1, K.suitL);
   R(5, t + 1, 1, 2, K.suitD);
   R(18, t + 1, 1, 2, K.suitD);
-  R(6, t + 3, 12, 4, K.suit);                 /* 가슴 */
-  R(6, t + 3, 1, 4, K.suitL);
-  R(17, t + 3, 1, 4, K.suitD);
-  R(11, t + 1, 1, 7, K.trimL);                /* 지퍼 */
+  R(6, t + 3, 12, 5, K.suit);
+  R(6, t + 3, 1, 5, K.suitL);
+  R(17, t + 3, 1, 5, K.suitD);
+  R(11, t + 1, 1, 7, K.trimL);
   R(12, t + 1, 1, 7, K.trimD);
   R(11, t + 4, 2, 1, K.gold);
-  R(7, t + 7, 10, 2, K.belt);                 /* 벨트 */
-  R(7, t + 7, 10, 1, shade(K.belt, 0.2));
-  R(11, t + 7, 2, 2, K.buckle);
-  R(11, t + 7, 1, 1, K.trimL);
-  R(7, t + 9, 10, 1, K.suitD);                /* 골반 */
+  R(7, t + 8, 10, 2, K.belt);
+  R(7, t + 8, 10, 1, shade(K.belt, 0.2));
+  R(11, t + 8, 2, 2, K.buckle);
+  R(11, t + 8, 1, 1, K.trimL);
+
+  /* ---------- 복장별 디테일 ---------- */
+  if (K.coat) {
+    /* 롱코트: 허리 아래로 길게 떨어지는 자락 */
+    R(4, t + 8, 16, 9, K.suit);
+    R(4, t + 8, 1, 9, K.suitL);
+    R(19, t + 8, 1, 9, K.suitD);
+    R(4, t + 15, 16, 2, K.suitD);
+    R(11, t + 8, 2, 9, K.trimD);
+    R(11, t + 8, 1, 9, K.trimL);
+    R(6, t + 3, 2, 8, K.trimD);
+    R(16, t + 3, 2, 8, K.trimD);
+    R(7, t + 9, 3, 1, K.suitD);
+    R(14, t + 9, 3, 1, K.suitD);
+    if (K.coat === 2) {
+      R(4, t + 1, 16, 2, K.suitD);
+      R(3, t + 1, 2, 3, K.trim);
+      R(19, t + 1, 2, 3, K.trim);
+      R(10, t + 1, 4, 1, K.trim);
+    }
+  }
+  if (K.apron) {
+    R(8, t + 7, 8, 5, K.cloth);
+    R(8, t + 7, 8, 1, K.clothL || K.cloth);
+    R(8, t + 11, 8, 1, K.clothD || K.cloth);
+    R(9, t + 3, 1, 4, K.cloth);
+    R(14, t + 3, 1, 4, K.cloth);
+    R(12, t + 9, 2, 1, K.clothD || K.cloth);
+  }
+  if (K.vest) {
+    R(7, t + 3, 10, 5, K.cloth || K.suit);
+    R(7, t + 3, 10, 1, K.clothL || K.suit);
+    R(9, t + 4, 3, 2, K.clothD || K.suitD);
+    R(13, t + 4, 3, 2, K.clothD || K.suitD);
+    R(11, t + 3, 2, 5, K.trimD);
+  }
+  if (K.overall) {
+    R(8, t + 3, 8, 5, K.cloth);
+    R(8, t + 3, 8, 1, K.clothL || K.cloth);
+    R(9, t + 4, 2, 1, K.clothD || K.cloth);
+    R(13, t + 4, 2, 1, K.clothD || K.cloth);
+    R(7, t + 1, 1, 4, K.cloth);
+    R(16, t + 1, 1, 4, K.cloth);
+    R(11, t + 4, 2, 2, K.buckle);
+  }
+  if (K.mark === 'BP') {
+    R(11, t + 3, 7, 5, K.suitD);
+    const ac = K.accL || K.acc;
+    const GB = ['110', '101', '110', '101', '110'];
+    const GP = ['110', '101', '110', '100', '100'];
+    GB.forEach((row, yy) => { for (let i = 0; i < 3; i++) if (row[i] === '1') R(11 + i, t + 3 + yy, 1, 1, ac); });
+    GP.forEach((row, yy) => { for (let i = 0; i < 3; i++) if (row[i] === '1') R(15 + i, t + 3 + yy, 1, 1, ac); });
+  }
+  if (K.mark === 'bolt') {
+    R(14, t + 3, 3, 5, K.suitD);
+    R(15, t + 3, 1, 2, K.accL);
+    R(14, t + 4, 2, 1, K.accL);
+    R(14, t + 5, 1, 2, K.accL);
+    R(13, t + 6, 2, 1, K.accL);
+  }
+  if (K.mark === 'stripe') {
+    R(7, t + 3, 2, 5, K.trim);
+    R(7, t + 3, 1, 5, K.trimL);
+    R(15, t + 3, 2, 5, K.trimD);
+    R(12, t + 6, 3, 1, K.trim);
+  }
+  if (K.laurel) {
+    R(6, t + 2, 3, 1, K.gold);
+    R(5, t + 3, 1, 2, K.gold);
+    R(9, t + 2, 1, 1, K.goldD || K.gold);
+    R(15, t + 2, 3, 1, K.gold);
+    R(18, t + 3, 1, 2, K.gold);
+    R(11, t + 5, 2, 1, K.gold);
+    R(10, t + 6, 1, 1, K.goldD || K.gold);
+    R(13, t + 6, 1, 1, K.goldD || K.gold);
+  }
 
   if (back) {
-    R(7, t + 3, 10, 3, K.suitD);              /* 등판 패널 */
+    R(7, t + 3, 10, 3, K.suitD);
     R(8, t + 3, 8, 2, K.suit);
     R(9, t + 3, 2, 2, K.trimD);
     R(12, t + 3, 3, 1, K.trimD);
     R(13, t + 4, 1, 1, K.gold);
   } else {
-    R(7, t + 3, 3, 2, K.trimD);               /* 가슴 스폰서 패치 */
+    R(7, t + 3, 3, 2, K.trimD);
     R(7, t + 3, 3, 1, K.trimL);
     R(8, t + 4, 1, 1, K.gold);
-    R(14, t + 3, 3, 2, K.goldD);
-    R(15, t + 3, 1, 1, K.gold);
-    R(14, t + 5, 3, 1, K.suitD);
+    R(14, t + 6, 3, 2, K.goldD);
+    R(15, t + 6, 1, 1, K.gold);
   }
 
   /* ---------- 팔 ---------- */
-  const ay = t + 2;                            /* y15 */
-  R(2, ay + sw, 4, 8, K.suit);
-  R(2, ay + sw, 1, 8, K.suitL);
-  R(5, ay + sw, 1, 8, K.suitD);
-  R(2, ay + sw, 4, 1, K.suitL);
-  R(2, ay + sw + 1, 4, 1, K.suitD);
+  const armC = K.vest ? (K.cloth || K.suit) : K.suit;
+  const armD = K.vest ? (K.clothD || K.suitD) : K.suitD;
+  const armL = K.vest ? (K.clothL || K.suitL) : K.suitL;
+  const ay = t + 2;
+  R(2, ay + sw, 4, 8, armC);
+  R(2, ay + sw, 1, 8, armL);
+  R(5, ay + sw, 1, 8, armD);
+  R(2, ay + sw, 4, 1, armL);
+  R(2, ay + sw + 1, 4, 1, armD);
   R(2, ay + sw + 6, 4, 2, K.glove);
-  R(2, ay + sw + 6, 4, 1, K.suitD);
-  R(18, ay - sw, 4, 8, K.suit);
-  R(18, ay - sw, 1, 8, K.suitL);
-  R(21, ay - sw, 1, 8, K.suitD);
-  R(18, ay - sw, 4, 1, K.suitL);
-  R(18, ay - sw + 1, 4, 1, K.suitD);
+  R(2, ay + sw + 6, 4, 1, armD);
+  R(18, ay - sw, 4, 8, armC);
+  R(18, ay - sw, 1, 8, armL);
+  R(21, ay - sw, 1, 8, armD);
+  R(18, ay - sw, 4, 1, armL);
+  R(18, ay - sw + 1, 4, 1, armD);
   R(18, ay - sw + 6, 4, 2, K.glove);
-  R(18, ay - sw + 6, 4, 1, K.suitD);
-  /* 팔-몸통 분리선 */
+  R(18, ay - sw + 6, 4, 1, armD);
   R(5, ay + 2, 1, 5, INK);
   R(18, ay + 2, 1, 5, INK);
+
+  /* ---------- 손에 든 도구 ---------- */
+  if (K.hold === 'clip' && !back) {
+    R(15, t + 6, 6, 7, '#e8e2cc');
+    R(15, t + 6, 6, 1, '#a8a290');
+    R(16, t + 4, 4, 2, '#6f7480');
+    R(17, t + 3, 2, 1, '#c8ccd4');
+    R(16, t + 9, 4, 1, '#7f8a9a');
+    R(16, t + 11, 3, 1, '#7f8a9a');
+    R(21, t + 7, 1, 4, '#4a4f5a');
+  }
+  if (K.hold === 'wrench' && !back) {
+    R(17, t + 7, 2, 6, '#b8bec8');
+    R(17, t + 7, 1, 6, '#e0e6ee');
+    R(16, t + 6, 4, 1, '#9aa2ae');
+    R(16, t + 5, 1, 1, '#9aa2ae');
+    R(19, t + 5, 1, 1, '#9aa2ae');
+    R(17, t + 12, 2, 1, '#7a828e');
+  }
 }
 
 /* ---------- 정면 머리 ---------- */
 function paintHeadFront(g, K, back) {
   const R = (x, y, w, h, c) => rect(g, x, y, w, h, c);
 
-  if (K.head === 'hair') {
-    /* 뾰족 헤어 */
-    R(10, 0, 4, 1, K.hair);
-    R(9, 1, 6, 1, K.hair);
-    R(8, 2, 9, 2, K.hair);
-    R(7, 4, 11, 2, K.hair);
-    R(7, 4, 3, 3, K.hairD);
-    R(15, 4, 3, 1, K.hairD);
-    R(6, 2, 1, 2, K.hair);
-    R(18, 2, 1, 3, K.hair);
-    R(9, 1, 2, 1, K.hairD);
-    R(14, 0, 1, 1, K.hairD);
-    R(6, 6, 2, 4, K.hair);
-    R(17, 6, 2, 4, K.hair);
-    R(6, 9, 1, 2, K.hairD);
-    R(17, 9, 1, 2, K.hairD);
-    R(7, 5, 2, 1, K.hairD);
-    R(15, 5, 2, 1, K.hairD);
+  /* ---------- 머리카락 계열 ---------- */
+  if (K.head === 'hair' || K.head === 'spiky' || K.head === 'glasses' || K.head === 'shades') {
+    if (K.head === 'spiky') {
+      R(10, 0, 4, 1, K.hair);
+      R(9, 1, 6, 1, K.hair);
+      R(11, 0, 1, 1, K.hairD);
+      R(8, 2, 9, 1, K.hair);
+      R(7, 3, 11, 2, K.hair);
+      R(6, 4, 2, 2, K.hair);
+      R(16, 4, 2, 2, K.hairD);
+      R(9, 2, 2, 1, K.hairL || shade(K.hair, 0.18));
+      R(13, 2, 3, 1, K.hairD);
+      R(6, 2, 1, 1, K.hair);
+      R(17, 1, 1, 2, K.hair);
+      R(6, 6, 2, 4, K.hair);
+      R(17, 6, 2, 4, K.hair);
+      R(6, 9, 1, 2, K.hairD);
+      R(17, 9, 1, 2, K.hairD);
+    } else {
+      R(10, 0, 4, 1, K.hair);
+      R(9, 1, 6, 1, K.hair);
+      R(8, 2, 9, 2, K.hair);
+      R(7, 4, 11, 2, K.hair);
+      R(7, 4, 3, 3, K.hairD);
+      R(15, 4, 3, 1, K.hairD);
+      R(6, 2, 1, 3, K.hair);
+      R(18, 2, 1, 3, K.hair);
+      R(9, 1, 2, 1, K.hairD);
+      R(14, 0, 1, 1, K.hairD);
+      R(6, 6, 2, 4, K.hair);
+      R(17, 6, 2, 4, K.hair);
+      R(6, 9, 1, 2, K.hairD);
+      R(17, 9, 1, 2, K.hairD);
+      R(7, 5, 2, 1, K.hairD);
+      R(15, 5, 2, 1, K.hairD);
+      R(10, 2, 3, 1, shade(K.hair, 0.16));
+    }
+    if (K.band) {
+      R(7, 4, 11, 1, K.band);
+      R(7, 4, 4, 1, shade(K.band, 0.3));
+      R(16, 4, 2, 1, shade(K.band, -0.3));
+    }
     if (back) {
       R(7, 3, 11, 9, K.hair);
       R(8, 3, 9, 1, shade(K.hair, 0.18));
       R(9, 4, 7, 1, shade(K.hair, 0.12));
       R(7, 9, 11, 3, K.hairD);
-      R(9, 12, 7, 1, K.skinD);        /* 목덜미 */
+      R(9, 12, 7, 1, K.skinD);
       R(11, 1, 2, 1, K.hair);
       R(8, 6, 9, 1, K.hairD);
       R(12, 7, 1, 2, K.hairD);
@@ -1050,17 +1326,40 @@ function paintHeadFront(g, K, back) {
     R(8, 12, 9, 1, K.skinD);
     R(9, 8, 2, 2, K.eye);
     R(14, 8, 2, 2, K.eye);
-    R(9, 8, 1, 1, K.eyeL || '#5a6a86');
-    R(14, 8, 1, 1, K.eyeL || '#5a6a86');
+    R(9, 8, 1, 1, '#6a7a96');
+    R(14, 8, 1, 1, '#6a7a96');
     R(11, 9, 2, 1, K.skinD);
     R(10, 11, 3, 1, K.mouth);
     R(8, 10, 1, 2, K.skinD);
     R(16, 10, 1, 2, K.skinD);
+    if (K.head === 'glasses') {
+      R(8, 7, 10, 1, '#3a4050');
+      R(8, 8, 4, 3, '#6a7280');
+      R(14, 8, 4, 3, '#6a7280');
+      R(9, 8, 2, 1, '#cfe4f2');
+      R(15, 8, 2, 1, '#cfe4f2');
+      R(12, 8, 1, 1, '#3a4050');
+      R(7, 8, 1, 1, '#3a4050');
+      R(18, 8, 1, 1, '#3a4050');
+    }
+    if (K.head === 'shades') {
+      R(7, 7, 12, 4, '#191a22');
+      R(8, 8, 4, 2, '#3a4054');
+      R(14, 8, 4, 2, '#3a4054');
+      R(9, 8, 2, 1, '#7a8aa8');
+      R(15, 8, 1, 1, '#7a8aa8');
+      R(12, 7, 2, 1, '#0e0f14');
+      R(9, 12, 7, 1, K.skinD);
+    }
+    if (K.smile) {
+      R(9, 11, 5, 1, K.mouth);
+      R(9, 10, 1, 1, K.mouth);
+      R(13, 10, 1, 1, K.mouth);
+    }
     return;
   }
 
   if (K.head === 'full') {
-    /* 풀페이스 다크 헬멧 */
     R(9, 0, 6, 1, K.helm);
     R(8, 1, 8, 2, K.helm);
     R(7, 3, 10, 2, K.helm);
@@ -1079,30 +1378,100 @@ function paintHeadFront(g, K, back) {
     return;
   }
 
+  if (K.head === 'hat') {
+    /* 사막 모자 — 넓은 챙 + 둥근 왕관 */
+    R(9, 0, 6, 1, K.helm);
+    R(8, 1, 8, 1, K.helm);
+    R(7, 2, 10, 4, K.helm);
+    R(8, 2, 3, 2, K.helmL || K.helm);
+    R(9, 5, 6, 1, K.trimD);
+    R(3, 6, 18, 2, K.helm);
+    R(3, 6, 18, 1, K.helmD);
+    R(3, 7, 18, 1, K.helmD);
+    R(7, 8, 10, 6, K.skin);
+    R(7, 8, 10, 1, K.skinD);
+    R(8, 10, 2, 2, K.eye);
+    R(14, 10, 2, 2, K.eye);
+    R(11, 11, 2, 1, K.skinD);
+    R(10, 12, 3, 1, K.mouth);
+    R(7, 11, 1, 2, K.skinD);
+    R(16, 11, 1, 2, K.skinD);
+    R(6, 8, 1, 5, K.helmD);
+    R(17, 8, 1, 5, K.helmD);
+    return;
+  }
+
+  if (K.head === 'hardhat') {
+    R(8, 1, 8, 2, K.helm);
+    R(7, 3, 10, 2, K.helm);
+    R(9, 1, 2, 2, K.helmL || K.helm);
+    R(13, 2, 3, 1, K.helmD);
+    R(4, 5, 16, 2, K.helm);
+    R(4, 6, 16, 1, K.helmD);
+    R(7, 7, 10, 6, K.skin);
+    R(7, 7, 10, 1, K.skinL);
+    R(8, 9, 2, 2, K.eye);
+    R(14, 9, 2, 2, K.eye);
+    R(11, 10, 2, 1, K.skinD);
+    R(10, 12, 3, 1, K.mouth);
+    R(7, 11, 1, 2, K.skinD);
+    R(16, 11, 1, 2, K.skinD);
+    R(6, 7, 1, 5, K.helmD);
+    R(17, 7, 1, 5, K.helmD);
+    return;
+  }
+
   /* ---------- 헬멧 / 캡 / 고글 ---------- */
-  /* 왕관 */
+  if (K.head === 'cap') {
+    R(8, 1, 8, 1, K.helm);
+    R(7, 2, 10, 3, K.helm);
+    R(9, 1, 3, 1, K.helmL);
+    R(15, 3, 2, 1, K.helmD);
+    R(4, 5, 16, 1, K.helmD);
+    R(5, 6, 14, 1, K.helm);
+    R(11, 5, 3, 1, K.trimD);
+    R(7, 6, 10, 7, K.skin);
+    R(7, 6, 10, 1, K.skinL);
+    R(7, 12, 10, 1, K.skinD);
+    R(9, 8, 2, 2, K.eye);
+    R(13, 8, 2, 2, K.eye);
+    R(11, 9, 2, 1, K.skinD);
+    R(10, 11, 3, 1, K.mouth);
+    R(7, 11, 1, 1, K.skinD);
+    R(16, 11, 1, 1, K.skinD);
+    R(6, 6, 1, 5, K.hair || K.helmD);
+    R(17, 6, 1, 5, K.hair || K.helmD);
+    return;
+  }
+
+  /* 헬멧 (기본) · 고글 */
   R(9, 0, 6, 1, K.helm);
   R(8, 1, 8, 2, K.helm);
   R(7, 3, 10, 2, K.helm);
   R(9, 1, 2, 2, K.helmL);
   R(7, 3, 2, 1, K.helmL);
   R(15, 3, 2, 2, K.helmD);
-  /* 센터 스트라이프 */
   R(11, 0, 1, 4, K.trim);
   R(12, 1, 1, 3, K.trimD);
   R(11, 3, 2, 1, K.gold);
-  /* 바이저 (넓은 챙) */
   R(5, 4, 14, 2, K.visor);
   R(6, 4, 4, 1, K.visorL);
   R(16, 5, 3, 1, K.visorD);
   R(5, 5, 2, 1, K.visorD);
-  /* 헬멧 옆면 */
   R(6, 6, 1, 7, K.helm);
   R(17, 6, 1, 7, K.helm);
   R(6, 6, 1, 1, K.helmD);
   R(17, 6, 1, 1, K.helmD);
   R(6, 12, 1, 1, K.helmD);
   R(17, 12, 1, 1, K.helmD);
+  if (K.laurel) {
+    R(8, 0, 2, 1, K.gold);
+    R(6, 2, 1, 2, K.gold);
+    R(14, 0, 2, 1, K.gold);
+    R(17, 2, 1, 2, K.gold);
+    R(5, 3, 1, 1, K.goldD || K.gold);
+    R(18, 3, 1, 1, K.goldD || K.gold);
+  }
 
   if (back) {
     R(7, 6, 10, 7, K.helmD);
@@ -1117,7 +1486,6 @@ function paintHeadFront(g, K, back) {
     return;
   }
 
-  /* ---------- 얼굴 ---------- */
   R(7, 6, 10, 7, K.skin);
   R(7, 6, 10, 1, K.skinL);
   R(7, 12, 10, 1, K.skinD);
@@ -1139,11 +1507,6 @@ function paintHeadFront(g, K, back) {
     R(8, 10, 2, 1, K.skinD);
     R(10, 11, 3, 1, K.mouth);
   }
-  if (K.head === 'cap') {
-    R(5, 5, 14, 1, K.helmD);
-    R(6, 6, 12, 1, K.helm);
-    R(11, 6, 2, 1, K.trimD);
-  }
 }
 
 /* =========================================================
@@ -1154,89 +1517,189 @@ function paintSide(g, K, f) {
   const B = (f === 1 || f === 3) ? -1 : 0;
   const sw = f === 1 ? 1 : (f === 3 ? -1 : 0);
   const stride = f === 1 ? 1 : (f === 3 ? -1 : 0);
+  const t = 13 + B;
+  const pC = K.pant || K.suit, pD = K.pantD || K.suitD, pL = K.pantL || K.suitL;
+
+  /* ---------- 망토 (뒤로 펄럭) ---------- */
+  if (K.cape) {
+    R(3, t, 4, 15, K.capeC);
+    R(3, t, 1, 13, K.capeL || K.capeC);
+    R(1, t + 11, 3, 4, K.capeD);
+    R(6, t + 13, 2, 2, K.capeD);
+  }
 
   /* ---------- 다리 ---------- */
   const bTop = 22 + B, bLift = f === 3 ? 1 : 0;
   const bH = 8 - B - bLift;
-  R(7 - stride, bTop, 4, bH, K.suitD);
-  R(7 - stride, bTop, 3, bH - 2, K.suit);
-  R(8 - stride, bTop, 1, bH - 3, K.suitL);
+  R(7 - stride, bTop, 4, bH, pD);
+  R(7 - stride, bTop, 3, bH - 2, pC);
+  R(8 - stride, bTop, 1, bH - 3, pL);
   R(6 - stride, bTop + bH - 2, 5, 2, K.boot);
   R(6 - stride, bTop + bH - 2, 3, 1, K.bootL || K.boot);
   R(6 - stride, bTop + bH - 1, 5, 1, K.bootD);
 
   const fTop = 22 + B, fLift = f === 1 ? 1 : 0;
   const fH = 8 - B - fLift;
-  R(12 + stride, fTop, 4, fH, K.suitD);
-  R(12 + stride, fTop, 3, fH - 2, K.suit);
-  R(13 + stride, fTop, 1, fH - 3, K.suitL);
+  R(12 + stride, fTop, 4, fH, pD);
+  R(12 + stride, fTop, 3, fH - 2, pC);
+  R(13 + stride, fTop, 1, fH - 3, pL);
   R(12 + stride, fTop + fH - 2, 5, 2, K.boot);
   R(12 + stride, fTop + fH - 2, 3, 1, K.bootL || K.boot);
   R(12 + stride, fTop + fH - 1, 5, 1, K.bootD);
   R(14 + stride, fTop + fH - 2, 1, 1, K.gold);
 
   /* ---------- 몸통 ---------- */
-  const t = 13 + B;
-  R(9, t, 5, 1, K.suitD);                     /* 목 */
+  R(9, t, 5, 1, K.suitD);
   R(10, t, 2, 1, K.trimD);
-  R(7, t + 1, 10, 2, K.suit);                 /* 어깨 */
+  R(7, t + 1, 10, 2, K.suit);
   R(8, t + 1, 8, 1, K.suitL);
   R(7, t + 1, 1, 2, K.suitD);
-  R(8, t + 3, 9, 4, K.suit);                  /* 가슴 */
-  R(8, t + 3, 1, 4, K.suitD);
-  R(9, t + 3, 1, 4, K.suitL);
-  R(16, t + 3, 1, 4, K.trimD);                /* 앞섶 라인 */
-  R(8, t + 7, 9, 2, K.belt);                  /* 벨트 */
-  R(8, t + 7, 9, 1, shade(K.belt, 0.2));
-  R(15, t + 7, 2, 2, K.buckle);
-  R(9, t + 2, 4, 2, K.suitD);                 /* 옆 스폰서 패치 */
+  R(8, t + 3, 9, 5, K.suit);
+  R(8, t + 3, 1, 5, K.suitL);
+  R(16, t + 3, 1, 5, K.trimD);
+  R(8, t + 8, 9, 2, K.belt);
+  R(8, t + 8, 9, 1, shade(K.belt, 0.2));
+  R(15, t + 8, 2, 2, K.buckle);
+  R(9, t + 2, 4, 2, K.suitD);
   R(9, t + 2, 3, 1, K.trimD);
   R(11, t + 3, 2, 1, K.gold);
 
+  if (K.coat) {
+    R(6, t + 8, 13, 10, K.suit);
+    R(6, t + 8, 1, 10, K.suitL);
+    R(18, t + 8, 1, 10, K.suitD);
+    R(6, t + 16, 13, 2, K.suitD);
+    R(14, t + 8, 1, 9, K.trimD);
+    R(13, t + 3, 1, 8, K.trimD);
+    if (K.coat === 2) {
+      R(6, t + 1, 11, 2, K.suitD);
+      R(6, t + 1, 3, 3, K.trim);
+      R(15, t + 1, 1, 1, K.trim);
+    }
+  }
+  if (K.apron) {
+    R(9, t + 7, 6, 5, K.cloth);
+    R(9, t + 7, 6, 1, K.clothL || K.cloth);
+    R(9, t + 11, 6, 1, K.clothD || K.cloth);
+    R(10, t + 3, 1, 4, K.cloth);
+  }
+  if (K.overall) {
+    R(9, t + 3, 6, 5, K.cloth);
+    R(9, t + 3, 6, 1, K.clothL || K.cloth);
+    R(10, t + 4, 2, 1, K.clothD || K.cloth);
+    R(10, t + 1, 1, 3, K.cloth);
+    R(12, t + 4, 2, 2, K.buckle);
+  }
+  if (K.vest) {
+    R(9, t + 3, 7, 5, K.cloth || K.suit);
+    R(9, t + 3, 7, 1, K.clothL || K.suit);
+    R(10, t + 5, 3, 2, K.clothD || K.suitD);
+  }
+  if (K.mark === 'BP') {
+    R(10, t + 4, 4, 4, K.suitD);
+    R(10, t + 4, 1, 4, K.accL || K.acc);
+    R(10, t + 4, 2, 1, K.accL || K.acc);
+    R(11, t + 5, 1, 1, K.accL || K.acc);
+    R(10, t + 6, 2, 1, K.accL || K.acc);
+    R(12, t + 4, 1, 4, K.accL || K.acc);
+    R(12, t + 4, 2, 1, K.accL || K.acc);
+    R(13, t + 5, 1, 1, K.accL || K.acc);
+  }
+  if (K.mark === 'bolt') {
+    R(11, t + 3, 3, 5, K.suitD);
+    R(12, t + 3, 1, 2, K.accL);
+    R(11, t + 4, 2, 1, K.accL);
+    R(11, t + 5, 1, 2, K.accL);
+    R(10, t + 6, 2, 1, K.accL);
+  }
+  if (K.mark === 'stripe') {
+    R(9, t + 3, 2, 5, K.trim);
+    R(9, t + 3, 1, 5, K.trimL);
+    R(14, t + 6, 2, 2, K.gold);
+  }
+  if (K.laurel) {
+    R(8, t + 2, 2, 1, K.gold);
+    R(14, t + 2, 3, 1, K.gold);
+    R(11, t + 5, 2, 1, K.gold);
+  }
+
   /* ---------- 가까운 쪽 팔 ---------- */
-  R(10 + sw, t + 2, 4, 8, K.suitD);
-  R(10 + sw, t + 2, 3, 7, K.suit);
-  R(10 + sw, t + 2, 1, 7, K.suitL);
-  R(10 + sw, t + 2, 4, 1, K.suitL);
-  R(10 + sw, t + 3, 4, 1, K.suitD);
-  R(10 + sw, t + 6, 4, 1, K.suitD);
+  const armC = K.vest ? (K.cloth || K.suit) : K.suit;
+  const armD = K.vest ? (K.clothD || K.suitD) : K.suitD;
+  const armL = K.vest ? (K.clothL || K.suitL) : K.suitL;
+  R(10 + sw, t + 2, 4, 8, armD);
+  R(10 + sw, t + 2, 3, 7, armC);
+  R(10 + sw, t + 2, 1, 7, armL);
+  R(10 + sw, t + 2, 4, 1, armL);
+  R(10 + sw, t + 3, 4, 1, armD);
+  R(10 + sw, t + 6, 4, 1, armD);
   R(10 + sw, t + 8, 4, 2, K.glove);
-  R(10 + sw, t + 9, 4, 1, K.bootL || K.bootD);
+  R(10 + sw, t + 9, 4, 1, K.bootD);
+  if (K.hold === 'clip') {
+    R(13, t + 6, 5, 6, '#e8e2cc');
+    R(13, t + 6, 5, 1, '#a8a290');
+    R(14, t + 4, 3, 2, '#6f7480');
+    R(14, t + 9, 3, 1, '#7f8a9a');
+  }
+  if (K.hold === 'wrench') {
+    R(13, t + 7, 2, 5, '#b8bec8');
+    R(12, t + 6, 4, 1, '#9aa2ae');
+  }
 
   /* ---------- 머리 ---------- */
   const helm = K.helm, helmD = K.helmD, helmL = K.helmL;
 
-  if (K.head === 'hair') {
-    /* 헤어 캡 */
-    R(9, 0, 6, 1, K.hair);
-    R(8, 1, 8, 1, K.hair);
-    R(7, 2, 9, 1, K.hair);
-    R(7, 3, 10, 3, K.hair);
-    R(7, 3, 3, 3, K.hairD);
-    R(8, 1, 3, 1, K.hairD);
-    R(15, 3, 2, 2, K.hairD);
-    R(10, 0, 2, 1, K.hairD);
-    /* 앞머리 */
+  if (K.head === 'hair' || K.head === 'spiky' || K.head === 'glasses' || K.head === 'shades') {
+    if (K.head === 'spiky') {
+      R(9, 0, 6, 1, K.hair);
+      R(8, 1, 8, 1, K.hair);
+      R(7, 2, 9, 2, K.hair);
+      R(7, 3, 3, 2, K.hairD);
+      R(8, 1, 3, 1, shade(K.hair, 0.18));
+      R(14, 0, 1, 1, K.hairD);
+      R(17, 1, 1, 2, K.hair);
+      R(15, 3, 2, 2, K.hairD);
+    } else {
+      R(9, 0, 6, 1, K.hair);
+      R(8, 1, 8, 1, K.hair);
+      R(7, 2, 9, 1, K.hair);
+      R(7, 3, 10, 3, K.hair);
+      R(7, 3, 3, 3, K.hairD);
+      R(8, 1, 3, 1, K.hairD);
+      R(15, 3, 2, 2, K.hairD);
+      R(10, 0, 2, 1, K.hairD);
+    }
     R(13, 5, 5, 1, K.hair);
     R(16, 6, 1, 1, K.hair);
-    /* 뒷머리 */
     R(7, 6, 4, 4, K.hair);
     R(7, 6, 1, 4, K.hairD);
     R(10, 6, 1, 3, K.hairD);
-    /* 얼굴 옆모습 */
+    if (K.band) { R(11, 5, 6, 1, K.band); R(16, 5, 1, 1, shade(K.band, -0.3)); }
     R(11, 6, 6, 7, K.skin);
     R(11, 6, 6, 1, K.skinL);
     R(11, 12, 7, 1, K.skinD);
     R(17, 7, 1, 5, K.skin);
-    R(18, 9, 1, 2, K.skin);          /* 코 */
+    R(18, 9, 1, 2, K.skin);
     R(18, 9, 1, 1, K.skinL);
     R(17, 10, 1, 1, K.skinD);
     R(14, 8, 2, 2, K.eye);
-    R(14, 8, 1, 1, K.eyeL || '#5a6a86');
+    R(14, 8, 1, 1, '#6a7a96');
     R(14, 7, 2, 1, K.hairD);
     R(12, 9, 1, 3, K.skinD);
     R(15, 11, 2, 1, K.mouth);
     R(11, 6, 1, 3, K.hairD);
+    if (K.head === 'glasses') {
+      R(12, 7, 7, 2, '#3a4050');
+      R(13, 7, 4, 2, '#6a7280');
+      R(14, 7, 1, 1, '#cfe4f2');
+      R(18, 7, 1, 1, '#3a4050');
+    }
+    if (K.head === 'shades') {
+      R(11, 7, 8, 3, '#191a22');
+      R(12, 8, 4, 1, '#3a4054');
+      R(16, 8, 2, 1, '#7a8aa8');
+    }
+    if (K.smile) { R(15, 11, 2, 1, K.mouth); R(17, 10, 1, 1, K.mouth); }
     return;
   }
 
@@ -1257,50 +1720,94 @@ function paintSide(g, K, f) {
     return;
   }
 
-  /* ---------- 헬멧 · 캡 · 고글 ---------- */
+  if (K.head === 'hat') {
+    R(9, 0, 6, 1, K.helm);
+    R(8, 1, 8, 2, K.helm);
+    R(7, 3, 10, 2, K.helm);
+    R(8, 2, 3, 2, K.helmL || K.helm);
+    R(4, 5, 17, 2, K.helm);
+    R(4, 6, 17, 1, K.helmD);
+    R(11, 7, 7, 5, K.skin);
+    R(11, 7, 7, 1, K.skinD);
+    R(17, 8, 1, 4, K.skin);
+    R(18, 10, 1, 2, K.skin);
+    R(14, 9, 2, 2, K.eye);
+    R(16, 11, 2, 1, K.mouth);
+    R(11, 7, 1, 5, K.helmD);
+    return;
+  }
+
+  if (K.head === 'hardhat') {
+    R(8, 1, 8, 2, K.helm);
+    R(7, 3, 10, 2, K.helm);
+    R(9, 1, 2, 2, K.helmL);
+    R(5, 5, 17, 2, K.helm);
+    R(5, 6, 17, 1, K.helmD);
+    R(11, 7, 7, 5, K.skin);
+    R(11, 7, 7, 1, K.skinL);
+    R(17, 8, 1, 4, K.skin);
+    R(18, 10, 1, 2, K.skin);
+    R(14, 9, 2, 2, K.eye);
+    R(16, 11, 2, 1, K.mouth);
+    R(11, 7, 1, 5, K.helmD);
+    return;
+  }
+
+  if (K.head === 'cap') {
+    R(8, 1, 8, 1, K.helm);
+    R(7, 2, 10, 3, K.helm);
+    R(9, 1, 3, 1, K.helmL);
+    R(7, 5, 12, 1, K.helmD);
+    R(7, 6, 6, 6, K.helm);
+    R(7, 6, 1, 5, K.helmL);
+    R(13, 6, 5, 7, K.skin);
+    R(13, 6, 5, 1, K.skinL);
+    R(17, 7, 1, 4, K.skin);
+    R(18, 9, 1, 2, K.skin);
+    R(15, 8, 2, 2, K.eye);
+    R(16, 11, 2, 1, K.mouth);
+    R(13, 6, 1, 4, K.helmD);
+    return;
+  }
+
+  /* 헬멧 · 고글 */
   R(9, 0, 6, 1, K.helm);
   R(8, 1, 7, 1, K.helm);
   R(7, 2, 9, 2, K.helm);
   R(9, 1, 2, 1, K.helmL);
   R(7, 2, 2, 1, K.helmL);
   R(15, 3, 1, 1, K.helmD);
-  /* 뒤통수 */
   R(6, 4, 6, 7, K.helm);
   R(6, 4, 1, 6, K.helmL);
   R(6, 10, 6, 1, K.helmD);
   R(8, 5, 3, 4, K.helmD);
-  /* 바이저 챙 */
   R(11, 4, 8, 2, K.visor);
   R(12, 4, 4, 1, K.visorL);
   R(17, 5, 2, 1, K.visorD);
   R(11, 5, 2, 1, K.visorD);
-  /* 얼굴 옆모습 */
   R(11, 6, 6, 7, K.skin);
   R(11, 6, 6, 1, K.skinL);
-  R(11, 12, 7, 1, K.skinD);
   R(17, 7, 1, 5, K.skin);
   R(18, 9, 1, 2, K.skin);
   R(18, 9, 1, 1, K.skinL);
-  R(17, 10, 1, 1, K.skinD);
   R(14, 8, 2, 2, K.eye);
-  R(14, 8, 1, 1, K.eyeL || '#5a6a86');
+  R(14, 8, 1, 1, '#6a7a96');
   R(12, 9, 1, 3, K.skinD);
   R(15, 11, 2, 1, K.mouth);
   R(11, 6, 1, 4, K.helmD);
-  /* 센터 스트라이프 */
   R(11, 0, 1, 4, K.trim);
   R(12, 1, 1, 2, K.trimD);
   R(11, 3, 2, 1, K.gold);
-
+  if (K.laurel) {
+    R(9, 0, 2, 1, K.gold);
+    R(6, 2, 1, 2, K.gold);
+    R(8, 3, 1, 1, K.goldD || K.gold);
+  }
   if (K.head === 'goggle') {
     R(10, 6, 8, 3, K.helmD);
     R(11, 6, 7, 2, K.visor);
     R(11, 6, 3, 1, K.visorL);
     R(15, 7, 3, 1, K.visorD);
-  }
-  if (K.head === 'cap') {
-    R(13, 5, 6, 1, K.helmD);
-    R(11, 6, 6, 1, K.helm);
   }
 }
 
@@ -1360,6 +1867,388 @@ function drawBigPerson(x, y, kind, scale) {
   ctx.imageSmoothingEnabled = prev;
 }
 
+
+/* =========================================================
+   대화 초상화 (32×32 픽셀 · 표정 variant)
+   ========================================================= */
+const PORTRAIT_NAME = {
+  '차박사': 'prof', '전설 마스터 차박사': 'prof', '???': null,
+  '라이벌 준': 'rival',
+  '블랙피스톤 조무래기': 'grunt', '블랙피스톤 간부 스파크': 'execSpark',
+  '간부 스파크': 'execSpark', '간부 불도저': 'execDoze',
+  '두목 피스톤': 'boss', '블랙피스톤 두목 피스톤': 'boss',
+  '국도 관장 광수': 'leaderRoute', '서킷 관장 태훈': 'leaderCircuit',
+  '험로 관장 민수': 'leaderOffroad', '챔피언 차신': 'champ',
+  '정비소': 'mechanic', '정비소 직원': 'mechanic', '정비 크루': 'mechanic',
+  '차키 상점': 'clerk', '주인': 'clerk', '아나운서': 'clerk',
+  '소년': 'kid', '소녀': 'kid', '랠리 소년': 'kid',
+  '마을 주민': 'villager', '노인': 'villager', '등산객': 'villager',
+  '관중': 'villager', '캠핑객': 'villager',
+  '주민': 'villager2', '길 안내원': 'villager2',
+  '라이벌': 'rival', '피스톤': 'boss',
+};
+
+function portraitKindFor(name) {
+  if (!name) return null;
+  const key = String(name).trim();
+  if (Object.prototype.hasOwnProperty.call(PORTRAIT_NAME, key)) return PORTRAIT_NAME[key];
+  return null;
+}
+
+const portraitCache = new Map();
+
+function portraitSprite(kind, expr) {
+  const ex = expr || 'normal';
+  const key = kind + '|' + ex;
+  let hit = portraitCache.get(key);
+  if (hit) return hit;
+  const K = RACER[kind] || RACER.villager;
+  const c = document.createElement('canvas');
+  c.width = 32; c.height = 32;
+  const g = c.getContext('2d');
+  g.imageSmoothingEnabled = false;
+  paintPortrait(g, K, kind, ex);
+  portraitCache.set(key, c);
+  return c;
+}
+
+function drawPortrait(kind, expr, x, y, scale) {
+  if (!kind) return;
+  const s = scale || 1;
+  const c = portraitSprite(kind, expr);
+  const prev = ctx.imageSmoothingEnabled;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(c, Math.round(x), Math.round(y), 32 * s, 32 * s);
+  ctx.imageSmoothingEnabled = prev;
+}
+
+function paintPortrait(g, K, kind, expr) {
+  const R = (x, y, w, h, c) => rect(g, x, y, w, h, c);
+  const skin = K.skin, skinD = K.skinD, skinL = K.skinL;
+  const suit = K.suit, suitD = K.suitD, suitL = K.suitL;
+  const gold = K.gold, trim = K.trim, trimD = K.trimD || shade(K.trim || '#cccccc', -0.3), trimL = K.trimL || '#ffffff';
+
+  /* ---------- 망토(두목) ---------- */
+  if (K.cape) {
+    R(1, 20, 30, 12, K.capeC);
+    R(2, 20, 28, 2, K.capeL || K.capeC);
+    R(7, 24, 1, 8, K.capeD); R(16, 24, 1, 8, K.capeD); R(25, 24, 1, 8, K.capeD);
+    R(2, 30, 28, 2, K.capeD);
+  }
+
+  /* ---------- 어깨 · 몸통 ---------- */
+  R(7, 22, 18, 10, suit);
+  R(4, 25, 24, 7, suit);
+  R(4, 25, 2, 7, suitL);
+  R(26, 25, 2, 7, suitD);
+  R(7, 22, 18, 1, suitL);
+  R(4, 31, 24, 1, shade(suit, -0.5));
+  /* 목 */
+  R(14, 18, 5, 5, skinD);
+  R(15, 19, 3, 3, skin);
+
+  /* ---------- 복장별 가슴 디테일 ---------- */
+  if (kind === 'player') {
+    R(12, 23, 8, 9, suit);
+    R(15, 22, 3, 1, trim);
+    R(14, 24, 1, 8, trim); R(17, 24, 1, 8, trimD);
+    R(18, 25, 4, 3, trimD); R(19, 26, 2, 1, gold);
+    R(10, 24, 3, 1, trim); R(19, 24, 3, 1, trim);
+  } else if (kind === 'rival') {
+    R(12, 23, 8, 10, '#0f1830');
+    R(11, 23, 2, 9, trim); R(19, 23, 2, 9, trim);
+    R(13, 24, 6, 7, '#1b2748');
+    R(10, 22, 4, 1, trimL); R(18, 22, 4, 1, trimL);
+  } else if (kind === 'prof') {
+    R(11, 22, 2, 10, '#ffffff'); R(19, 22, 2, 10, '#e2e6ee');
+    R(13, 23, 6, 9, '#2f6fb8');
+    R(15, 23, 2, 9, '#5f97d0');
+    R(9, 24, 3, 8, '#ffffff'); R(20, 24, 3, 8, '#dfe4ec');
+    R(15, 26, 2, 2, '#b8d8f0');
+    /* 클립보드 */
+    R(24, 25, 6, 7, '#dcd6c4'); R(24, 25, 6, 1, '#a8a290');
+    R(25, 27, 4, 1, '#7f8a9a'); R(25, 29, 3, 1, '#7f8a9a');
+  } else if (kind === 'grunt') {
+    R(13, 23, 6, 9, '#1c1d24');
+    R(11, 22, 2, 9, '#2e3038'); R(19, 22, 2, 9, '#2e3038');
+    R(7, 24, 9, 6, '#e0243a');
+    const GB = ['110', '101', '110', '101', '110'];
+    const GP = ['110', '101', '110', '100', '100'];
+    GB.forEach((row, yy) => { for (let i = 0; i < 3; i++) if (row[i] === '1') R(8 + i, 25 + yy, 1, 1, '#1a1014'); });
+    GP.forEach((row, yy) => { for (let i = 0; i < 3; i++) if (row[i] === '1') R(12 + i, 25 + yy, 1, 1, '#1a1014'); });
+    R(21, 27, 5, 1, '#e0243a');
+  } else if (kind === 'execSpark') {
+    R(12, 22, 8, 10, '#26272e');
+    R(10, 23, 2, 9, '#26272e'); R(20, 23, 2, 9, '#26272e');
+    R(15, 24, 2, 4, '#fff6b8');
+    R(14, 25, 2, 1, '#ffe14a'); R(14, 27, 1, 2, '#ffe14a'); R(16, 28, 2, 1, '#ffe14a');
+    R(9, 22, 4, 1, '#26272e'); R(19, 22, 4, 1, '#26272e');
+  } else if (kind === 'execDoze') {
+    R(12, 22, 8, 10, suitD);
+    R(6, 25, 6, 1, '#ffd45e'); R(6, 27, 5, 1, '#ffd45e');
+    R(20, 25, 6, 1, '#ffd45e'); R(21, 27, 5, 1, '#ffd45e');
+    R(15, 23, 2, 8, '#2c2e37');
+  } else if (kind === 'boss') {
+    R(11, 22, 2, 10, '#0b0c11'); R(19, 22, 2, 10, '#0b0c11');
+    R(13, 22, 6, 10, trim);
+    R(14, 23, 4, 8, '#6e0f18');
+    R(9, 22, 3, 1, trim); R(20, 22, 3, 1, trim);
+    R(15, 24, 2, 5, '#c8b478');
+    R(15, 24, 2, 1, '#e8d8a8');
+    R(8, 28, 5, 4, '#0b0c11'); R(19, 28, 5, 4, '#0b0c11');
+  } else if (kind === 'leaderRoute') {
+    R(12, 22, 8, 10, suit);
+    R(14, 23, 4, 9, suitD);
+    R(15, 22, 2, 1, gold);
+    R(15, 24, 1, 8, gold);
+    R(9, 24, 3, 1, gold); R(20, 24, 3, 1, gold);
+  } else if (kind === 'leaderCircuit') {
+    R(12, 22, 8, 10, suit);
+    R(13, 22, 6, 2, '#fbf7ea');
+    R(15, 23, 2, 9, '#c9b47c');
+    R(15, 24, 1, 8, '#8a6a1a');
+    R(9, 25, 3, 1, '#fbf7ea'); R(20, 25, 3, 1, '#fbf7ea');
+  } else if (kind === 'leaderOffroad') {
+    R(11, 23, 4, 9, K.cloth || suit);
+    R(17, 23, 4, 9, K.clothD || suitD);
+    R(9, 24, 3, 6, suit); R(20, 24, 3, 6, suit);
+    R(15, 23, 2, 9, '#8a5a2a');
+    R(10, 27, 3, 2, '#8a5a2a'); R(19, 27, 3, 2, '#8a5a2a');
+  } else if (kind === 'champ') {
+    R(12, 22, 8, 10, suit);
+    R(11, 22, 2, 10, gold); R(19, 22, 2, 10, gold);
+    R(13, 23, 6, 8, '#101117');
+    R(15, 23, 2, 8, gold);
+    R(15, 26, 2, 1, '#fff2b8');
+    R(9, 24, 2, 2, gold); R(21, 24, 2, 2, gold);
+  } else if (kind === 'mechanic') {
+    R(12, 22, 8, 10, '#e8e2cc');
+    R(11, 22, 2, 10, suit); R(19, 22, 2, 10, suit);
+    R(14, 23, 1, 8, suitD); R(17, 23, 1, 8, suitD);
+    R(15, 25, 2, 2, '#8a9098');
+  } else if (kind === 'clerk') {
+    R(9, 23, 14, 9, K.cloth || '#f0e6cc');
+    R(9, 23, 14, 1, K.clothL || '#fffaf0');
+    R(16, 26, 2, 4, K.clothD || '#c4bda2');
+    R(7, 24, 2, 8, suit); R(23, 24, 2, 8, suitD);
+    R(13, 22, 6, 1, '#ffffff');
+  } else if (kind === 'kid') {
+    R(11, 22, 10, 10, suit);
+    R(11, 22, 10, 1, suitL);
+    R(14, 24, 4, 3, trim);
+  } else {
+    R(12, 22, 8, 10, suit);
+    R(15, 22, 2, 1, trim);
+    R(15, 24, 1, 8, trimD);
+    R(9, 24, 3, 1, trimD); R(20, 24, 3, 1, trimD);
+  }
+
+  /* ---------- 얼굴 바탕 ---------- */
+  R(13, 4, 7, 1, skin);
+  R(11, 5, 11, 1, skin);
+  R(10, 6, 13, 1, skin);
+  R(9, 7, 15, 10, skin);
+  R(10, 17, 13, 1, skin);
+  R(11, 18, 11, 1, skin);
+  R(13, 19, 7, 1, skinD);
+  R(9, 7, 1, 10, skinD);
+  R(22, 7, 2, 10, skinD);
+  R(10, 16, 13, 1, skinD);
+  R(9, 12, 1, 3, skin); R(23, 12, 1, 3, skin);
+  R(9, 12, 1, 1, skinD); R(23, 12, 1, 1, skinD);
+  R(12, 6, 5, 1, skinL);
+
+  /* ---------- 이목구비 ---------- */
+  const eyeC = K.eye || '#1c1a24';
+  const browC = K.hairD || '#2a2018';
+  const mouthC = K.mouth || '#a2503a';
+  const ex = expr || 'normal';
+
+  /* 눈썹 */
+  if (ex === 'tense') {
+    R(11, 9, 3, 1, browC); R(12, 10, 2, 1, browC);
+    R(19, 9, 3, 1, browC); R(18, 10, 2, 1, browC);
+  } else if (ex === 'shock') {
+    R(11, 8, 4, 1, browC); R(18, 8, 4, 1, browC);
+  } else if (ex === 'win') {
+    R(11, 9, 4, 1, browC); R(18, 9, 4, 1, browC);
+    R(12, 8, 2, 1, browC); R(19, 8, 2, 1, browC);
+  } else {
+    R(11, 10, 4, 1, browC); R(18, 10, 4, 1, browC);
+  }
+  /* 눈 */
+  if (ex === 'win') {
+    R(12, 12, 4, 1, eyeC); R(12, 11, 1, 1, eyeC); R(15, 11, 1, 1, eyeC);
+    R(18, 12, 4, 1, eyeC); R(18, 11, 1, 1, eyeC); R(21, 11, 1, 1, eyeC);
+    R(11, 14, 3, 1, '#e88a80'); R(19, 14, 3, 1, '#e88a80');
+  } else if (ex === 'shock') {
+    R(12, 11, 4, 4, '#ffffff'); R(12, 11, 4, 1, eyeC);
+    R(13, 12, 2, 2, eyeC); R(13, 12, 1, 1, '#ffffff');
+    R(18, 11, 4, 4, '#ffffff'); R(18, 11, 4, 1, eyeC);
+    R(19, 12, 2, 2, eyeC); R(19, 12, 1, 1, '#ffffff');
+  } else {
+    R(12, 11, 3, 3, eyeC);
+    R(19, 11, 3, 3, eyeC);
+    R(12, 11, 1, 1, '#e8f2ff'); R(19, 11, 1, 1, '#e8f2ff');
+    R(12, 13, 3, 1, skinD); R(19, 13, 3, 1, skinD);
+  }
+  /* 코 · 입 */
+  R(16, 13, 1, 3, skinD);
+  R(16, 15, 2, 1, skinD);
+  if (ex === 'tense') {
+    R(14, 17, 5, 1, mouthC);
+    R(13, 16, 1, 1, skinD); R(19, 16, 1, 1, skinD);
+    /* 땀방울 */
+    R(24, 9, 1, 3, '#9fd0f2'); R(24, 12, 1, 1, '#6fb0e0');
+  } else if (ex === 'win') {
+    R(14, 17, 2, 1, mouthC); R(18, 17, 2, 1, mouthC); R(16, 18, 2, 1, mouthC);
+    R(15, 16, 1, 1, mouthC); R(18, 16, 1, 1, mouthC);
+  } else if (ex === 'shock') {
+    R(15, 16, 4, 3, '#5a2028'); R(16, 18, 2, 1, mouthC);
+  } else if (K.smile) {
+    R(14, 17, 4, 1, mouthC); R(13, 16, 1, 1, mouthC); R(18, 16, 1, 1, mouthC);
+  } else {
+    R(14, 17, 4, 1, mouthC);
+  }
+
+  /* ---------- 머리카락 ---------- */
+  const hairHead = (K.head === 'hair' || K.head === 'spiky' || K.head === 'glasses' || K.head === 'shades');
+  if (hairHead) {
+    if (K.head === 'spiky') {
+      R(11, 1, 10, 2, K.hair);
+      R(9, 3, 14, 2, K.hair);
+      R(8, 5, 16, 2, K.hair);
+      R(7, 5, 2, 5, K.hair);
+      R(24, 5, 2, 5, K.hairD);
+      R(9, 2, 3, 1, K.hairD);
+      R(14, 0, 2, 1, K.hair);
+      R(18, 1, 2, 1, K.hairD);
+      R(21, 2, 2, 1, K.hair);
+      R(10, 2, 2, 1, shade(K.hair, 0.25));
+      R(8, 7, 3, 2, K.hair);
+      R(7, 8, 1, 4, K.hairD);
+      R(22, 8, 2, 4, K.hairD);
+      R(12, 4, 2, 2, shade(K.hair, 0.2));
+    } else {
+      R(12, 2, 8, 1, K.hair);
+      R(10, 3, 12, 2, K.hair);
+      R(9, 4, 15, 3, K.hair);
+      R(8, 6, 2, 5, K.hair);
+      R(23, 6, 2, 5, K.hairD);
+      R(11, 3, 3, 1, shade(K.hair, 0.2));
+      R(16, 3, 3, 1, K.hairD);
+      R(9, 7, 3, 2, K.hair);
+      R(21, 7, 3, 2, K.hairD);
+      R(8, 10, 1, 3, K.hairD);
+      R(23, 10, 1, 3, K.hairD);
+      R(12, 5, 2, 2, shade(K.hair, 0.14));
+    }
+    if (K.band) {
+      R(8, 7, 16, 1, K.band);
+      R(8, 7, 6, 1, shade(K.band, 0.3));
+    }
+    /* 앞머리 */
+    R(10, 8, 4, 1, K.hairD);
+    R(19, 8, 3, 1, K.hairD);
+    R(11, 9, 2, 1, K.hair);
+    R(20, 9, 2, 1, K.hairD);
+
+    if (K.head === 'glasses') {
+      R(10, 10, 6, 1, '#3a4050');
+      R(10, 11, 1, 4, '#3a4050');
+      R(15, 11, 1, 4, '#3a4050');
+      R(16, 11, 3, 1, '#3a4050');
+      R(18, 11, 1, 4, '#3a4050');
+      R(21, 11, 1, 4, '#3a4050');
+      R(11, 11, 4, 3, '#7f95ad');
+      R(19, 11, 2, 3, '#7f95ad');
+      R(11, 11, 2, 1, '#d8ecff');
+      R(19, 11, 1, 1, '#d8ecff');
+      R(9, 11, 1, 2, '#3a4050');
+      R(22, 11, 1, 2, '#3a4050');
+    }
+    if (K.head === 'shades') {
+      R(9, 10, 15, 4, '#14151b');
+      R(10, 11, 5, 2, '#39405a');
+      R(18, 11, 4, 2, '#39405a');
+      R(11, 11, 2, 1, '#7f90b0');
+      R(19, 11, 1, 1, '#7f90b0');
+      R(16, 11, 2, 1, '#14151b');
+      R(9, 12, 1, 2, '#14151b'); R(23, 12, 1, 2, '#14151b');
+    }
+  }
+
+  /* ---------- 헬멧 · 캡 · 모자 · 고글 ---------- */
+  if (K.head === 'helmet') {
+    R(11, 1, 10, 1, K.helm);
+    R(9, 2, 14, 3, K.helm);
+    R(8, 5, 16, 2, K.helm);
+    R(9, 2, 3, 3, K.helmL);
+    R(19, 3, 4, 3, K.helmD);
+    R(15, 1, 2, 6, trim);
+    R(16, 2, 1, 4, K.trimD || trim);
+    R(7, 6, 3, 6, K.helm);
+    R(23, 6, 3, 6, K.helmD);
+    R(8, 7, 16, 4, K.visor);
+    R(9, 8, 5, 1, K.visorL);
+    R(18, 10, 5, 1, K.visorD);
+    R(8, 7, 16, 1, K.helmD);
+    R(9, 11, 14, 2, K.helmD);
+    R(11, 11, 10, 1, K.helm);
+    R(6, 9, 2, 1, K.helm);
+    R(24, 9, 2, 1, K.helmD);
+    R(13, 13, 7, 1, skinL);
+    if (K.laurel) {
+      R(7, 2, 2, 1, gold); R(6, 3, 1, 3, gold);
+      R(23, 2, 2, 1, gold); R(25, 3, 1, 3, gold);
+      R(5, 5, 1, 2, K.goldD || gold); R(26, 5, 1, 2, K.goldD || gold);
+      R(12, 1, 1, 1, gold); R(20, 1, 1, 1, gold);
+    }
+  } else if (K.head === 'cap') {
+    R(12, 1, 8, 1, K.helm);
+    R(9, 2, 14, 3, K.helm);
+    R(8, 5, 16, 2, K.helm);
+    R(10, 2, 4, 2, K.helmL);
+    R(19, 3, 3, 2, K.helmD);
+    R(9, 7, 16, 1, K.helmD);
+    R(5, 8, 23, 2, K.hhelm || K.helmD);
+    R(6, 8, 21, 1, K.helm);
+    R(15, 8, 3, 1, trim);
+    R(8, 8, 1, 6, K.hairD || K.helmD);
+    R(23, 8, 1, 6, K.hairD || K.helmD);
+    R(10, 8, 3, 1, K.hairD || K.helmD);
+  } else if (K.head === 'hardhat') {
+    R(11, 0, 10, 1, K.helm);
+    R(9, 1, 14, 4, K.helm);
+    R(10, 1, 4, 2, K.helmL);
+    R(19, 2, 3, 2, K.helmD);
+    R(15, 1, 2, 4, K.helmL || K.helm);
+    R(4, 5, 24, 2, K.helm);
+    R(4, 6, 24, 1, K.helmD);
+    R(9, 7, 1, 6, K.helmD); R(22, 7, 1, 6, K.helmD);
+  } else if (K.head === 'hat') {
+    R(11, 0, 10, 1, K.helm);
+    R(9, 1, 14, 5, K.helm);
+    R(10, 1, 4, 2, K.helmL);
+    R(19, 2, 3, 2, K.helmD);
+    R(9, 5, 14, 1, K.trimD);
+    R(3, 6, 26, 2, K.helm);
+    R(3, 7, 26, 1, K.helmD);
+    R(11, 8, 1, 5, K.helmD); R(20, 8, 1, 5, K.helmD);
+  } else if (K.head === 'goggle') {
+    R(12, 2, 8, 1, K.helmD);
+    R(9, 3, 14, 3, K.helm);
+    R(8, 6, 16, 1, K.helmD);
+    R(8, 7, 16, 1, K.helm);
+    R(9, 9, 6, 5, K.helmD); R(17, 9, 6, 5, K.helmD);
+    R(10, 10, 4, 3, K.visor); R(18, 10, 4, 3, K.visor);
+    R(10, 10, 2, 1, K.visorL); R(18, 10, 1, 1, K.visorL);
+    R(15, 10, 2, 1, K.helmD);
+    R(7, 9, 1, 4, K.helmD); R(24, 9, 1, 4, K.helmD);
+    R(10, 14, 12, 1, K.helmD);
+  }
+}
+
 /* ---------------- 화면 전환 ---------------- */
 function flash(color, dur) { G.flash = { color: color || '#ffffff', t: 0, dur: dur || 0.3 }; }
 function shakeScreen(dur, mag) { G.shake = { t: 0, dur: dur || 0.3, mag: mag || 3 }; }
@@ -1367,13 +2256,42 @@ function shakeScreen(dur, mag) { G.shake = { t: 0, dur: dur || 0.3, mag: mag || 
 function drawDialog() {
   if (!G.dialog) return;
   const d = G.dialog;
-  const x = 4, y = 96, w = 232, h = 60;
+  const hasP = !!d.portrait;
+  const choosing = !!(d.choice && d.done);
+  const w = 232, h = choosing ? 84 : 60;
+  const x = 4, y = SCREEN_H - 4 - h;
   panel(x, y, w, h);
+
+  /* 초상화 프레임 */
+  if (hasP) {
+    panel(x + 4, y + 5, 40, 40, { fill: '#f7f2e2', line: '#3b3746' });
+    drawPortrait(d.portrait, d.expr || 'normal', x + 8, y + 9, 1);
+  }
+  const tx = hasP ? x + 50 : x + 10;
   const lines = d.pages[d.page] || [];
+  const top = y + (choosing ? 7 : 8);
   lines.slice(0, Math.floor(d.reveal)).forEach((ln, i) => {
-    txt(ln, x + 10, y + 8 + i * 15, C.ink, 'left', 11);
+    txt(ln, tx, top + i * (choosing ? 13 : 15), C.ink, 'left', choosing ? 10 : 11);
   });
-  if (d.done) {
+
+  if (choosing) {
+    const ox = hasP ? x + 50 : x + 12;
+    const ow = w - (ox - x) - 8;
+    ctx.fillStyle = '#c9c2ae';
+    ctx.fillRect(x + 8, y + 37, w - 16, 1);
+    const oy = y + 42;
+    d.choice.options.forEach((o, i) => {
+      const yy = oy + i * 13;
+      const sel = d.choice.cursor === i;
+      if (sel) {
+        ctx.fillStyle = '#e8e0c8';
+        ctx.fillRect(ox - 5, yy - 2, ow, 12);
+        ctx.fillStyle = '#c8433a';
+        ctx.fillRect(ox - 5, yy - 2, 2, 12);
+      }
+      txt((sel ? '▶ ' : '   ') + o.label, ox - 2, yy - 1, sel ? '#20202a' : '#575062', 'left', 9);
+    });
+  } else if (d.done) {
     const bob = Math.sin(G.t * 7) > 0 ? 0 : 2;
     const cx = x + w - 14, cy = y + h - 12 + bob;
     ctx.fillStyle = '#c8433a';
