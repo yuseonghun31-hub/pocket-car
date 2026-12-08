@@ -1382,7 +1382,7 @@ function drawBattle() {
     ctx.fillStyle = 'rgba(20,20,24,0.10)';
     ctx.fillRect(cx - 34, cy + 2, 68, 1);
   };
-  skid(188, 70, 'e'); skid(56, 108, 'p');
+  skid(188, 63, 'e'); skid(56, 99, 'p');
   const shadow = (cx, cy, w) => {
     const gr = ctx.createRadialGradient(cx, cy, 1, cx, cy, w);
     gr.addColorStop(0, 'rgba(16,22,16,0.42)');
@@ -1394,8 +1394,8 @@ function drawBattle() {
     ctx.beginPath(); ctx.arc(0, 0, w, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   };
-  shadow(188, 70, 46);
-  shadow(56, 108, 50);
+  shadow(188, 64, 44);
+  shadow(56, 100, 48);
 
   /* 적 차량 */
   const eo = carOffset('e');
