@@ -1395,6 +1395,17 @@ function drawBattle() {
   shadow(188, 64, 44);
   shadow(56, 100, 48);
 
+  /* 차량 뒤 은은한 빛무리 — 배경과 분리 */
+  const halo = (cx, cy, r, a) => {
+    const g = ctx.createRadialGradient(cx, cy, r * 0.1, cx, cy, r);
+    g.addColorStop(0, 'rgba(255,255,250,' + a + ')');
+    g.addColorStop(1, 'rgba(255,255,250,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  };
+  halo(188, 42, 62, 0.13);
+  halo(56, 80, 62, 0.10);
+
   /* 적 차량 */
   const eo = carOffset('e');
   const eMode = B.thr && B.thr.mode === 'caught' && Math.floor(B.thr.t * 12) % 2 === 0;
