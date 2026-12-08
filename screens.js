@@ -16,7 +16,7 @@ const UI = {
   toast: null,
 };
 
-const MENU_ITEMS = ['파티', '도감', '가방', '목표', '저장', '닫기'];
+const MENU_ITEMS = ['파티', '도감', '가방', '목표', '난이도', '저장', '닫기'];
 const SHOP_ITEMS = [
   { id: 'basic', name: '일반 차키', price: 200, desc: '포획률 ×1.0' },
   { id: 'turbo', name: '터보 키', price: 800, desc: '포획률 ×1.75' },
@@ -133,7 +133,7 @@ function newGame() {
   G.storage = [];
   G.dex = { seen: {}, caught: {} };
   G.bag = { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } };
-  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '' };
+  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: G.meta.difficulty || 'normal' };
   G.story = {};
   G.flags = {};
   G.mapId = 'town';
@@ -202,7 +202,7 @@ function drawStarter() {
   } else {
     txt('차박사: 좋은 차는 좋은 주인을 만나야 하지.', 12, 112, C.ink, 'left', 10);
     txt('세 대 중 한 대를 골라 평생의 파트너로 삼게.', 12, 124, C.ink, 'left', 10);
-    txt(`${m.name} · ${TYPES[m.type].name} · Lv.6`, 12, 137, '#6d3a8a', 'left', 8);
+    txt(`${m.name} · ${TYPES[m.type].name} · ${m.grade}급 · Lv.6`, 12, 137, '#6d3a8a', 'left', 8);
     if (Math.sin(G.t * 4) > 0) txt('◀ ▶', 228, 137, '#c8433a', 'right', 8);
   }
 }
@@ -264,26 +264,38 @@ function drawMenu() {
   ctx.fillStyle = '#c9c2ae';
   ctx.fillRect(60, 25, 120, 1);
   MENU_ITEMS.forEach((it, i) => {
-    const y = 32 + i * 16;
+    const y = 30 + i * 13;
     const sel = UI.menu.cursor === i;
     if (sel) {
       ctx.fillStyle = '#e8e0c8';
-      ctx.fillRect(60, y - 2, 120, 15);
+      ctx.fillRect(60, y - 2, 120, 13);
       ctx.fillStyle = '#c8433a';
-      ctx.fillRect(60, y - 2, 2, 15);
+      ctx.fillRect(60, y - 2, 2, 13);
     }
-    txt(it, 72, y, sel ? '#20202a' : '#575062');
+    if (it === '난이도') {
+      txt(it, 72, y, sel ? '#20202a' : '#575062', 'left', 10);
+      const d = diffCfg().name;
+      txt(`◀ ${d} ▶`, 176, y, sel ? '#6d3a8a' : '#8d86a0', 'right', 9);
+    } else {
+      txt(it, 72, y, sel ? '#20202a' : '#575062', 'left', 10);
+    }
   });
   const o = objective();
-  txt(chapterTitle(), 60, 128, '#6d3a8a', 'left', 8);
+  txt(chapterTitle(), 60, 126, '#6d3a8a', 'left', 8);
   wrapLines(o ? o.text : '', 120, 8).slice(0, 2).forEach((ln, i) => {
-    txt(ln, 60, 138 + i * 9, '#6a6270', 'left', 8);
+    txt(ln, 60, 136 + i * 9, '#6a6270', 'left', 8);
   });
 }
 
 function menuInput(act) {
+  const onDiff = MENU_ITEMS[UI.menu.cursor] === '난이도';
   if (act === 'up') { UI.menu.cursor = (UI.menu.cursor + MENU_ITEMS.length - 1) % MENU_ITEMS.length; Snd.play('cursor'); }
   else if (act === 'down') { UI.menu.cursor = (UI.menu.cursor + 1) % MENU_ITEMS.length; Snd.play('cursor'); }
+  else if ((act === 'left' || act === 'right') && onDiff) {
+    const d = cycleDifficulty(act === 'right' ? 1 : -1);
+    Snd.play('select');
+    toast(`난이도 · ${DIFFS[d].name}`);
+  }
   else if (act === 'b') { Snd.play('cancel'); G.mode = 'FIELD'; }
   else if (act === 'a') {
     Snd.play('select');
@@ -292,6 +304,10 @@ function menuInput(act) {
     else if (it === '도감') openDex();
     else if (it === '가방') openBag();
     else if (it === '목표') openQuest();
+    else if (it === '난이도') {
+      const d = cycleDifficulty(1);
+      toast(`난이도 · ${DIFFS[d].name}`);
+    }
     else if (it === '저장') doSave();
     else G.mode = 'FIELD';
   }
@@ -465,8 +481,9 @@ function drawParty() {
     ctx.fillStyle = TYPES[m.type].color;
     ctx.fillRect(6, y + 1, 2, 16);
     drawCar(ctx, m, 10, y + 1, 1, false);
-    fitTxt(m.name, 48, y + 1, 96, sel ? '#ffe9a8' : '#e0dccc', 10, 'left');
-    txt('Lv.' + c.lv, 48, y + 11, '#9fb0a8', 'left', 8);
+    const gw = gradeBadge(gradeOf(m), 44, y + 2, 7);
+    fitTxt(m.name, 44 + gw + 2, y + 1, 86, sel ? '#ffe9a8' : '#e0dccc', 10, 'left');
+    txt('Lv.' + c.lv, 44 + gw + 2, y + 11, '#9fb0a8', 'left', 8);
     const r = c.hp / Math.max(1, c.hpMax);
     ctx.fillStyle = '#0f1a18';
     ctx.fillRect(150, y + 11, 54, 4);
@@ -496,8 +513,9 @@ function drawPartyDetail() {
   ctx.fillStyle = '#2c3a3c';
   ctx.fillRect(0, 0, SCREEN_W, 18);
   const nameW = Math.min(120, measure(m.name, 10));
-  txt(m.name, 8, 4, '#f0e8d0', 'left', 10);
-  txt(`No.${String(m.no).padStart(2, '0')}`, 8 + nameW + 6, 5, '#7f8a80', 'left', 8);
+  const gw = gradeBadge(gradeOf(m), 8, 4, 7);
+  txt(m.name, 8 + gw + 2, 4, '#f0e8d0', 'left', 10);
+  txt(`No.${String(m.no).padStart(2, '0')}`, 8 + gw + 2 + nameW + 6, 5, '#7f8a80', 'left', 8);
   txt('B 닫기', 232, 5, '#8d86a0', 'right', 8);
 
   drawCar(ctx, m, 8, 20, CAR_PX, true);
@@ -517,7 +535,7 @@ function drawPartyDetail() {
   txt(`공격 ${statsOf(c).atk}`, x, 58, '#c8d4c8', 'left', 9);
   txt(`방어 ${statsOf(c).def}`, x, 69, '#c8d4c8', 'left', 9);
   txt(`속도 ${statsOf(c).spd}`, x, 80, '#c8d4c8', 'left', 9);
-  const need = expNeed(c.lv);
+  const need = expNeed(c.lv, gradeOf(m));
   txt(`다음 Lv까지 ${Math.max(0, need - (c.exp || 0))}`, x, 91, '#8fb08f', 'left', 8);
 
   panel(4, 112, 232, 44);
@@ -640,9 +658,10 @@ function drawDex() {
     if (st === 2) {
       carIcon(m, 30, y + 2);
       const nameW = Math.min(96, measure(m.name, 10));
-      fitTxt(m.name, 66, y + 4, 96, sel ? '#ffe9a8' : '#e8e4d4', 10, 'left');
+      fitTxt(m.name, 66, y + 4, 92, sel ? '#ffe9a8' : '#e8e4d4', 10, 'left');
+      gradeBadge(gradeOf(m), 158, y + 4, 7);
       ctx.fillStyle = TYPES[m.type].color;
-      ctx.fillRect(176, y + 4, 3, 11);
+      ctx.fillRect(181, y + 4, 3, 11);
       if (m.legend) {
         ctx.fillStyle = '#c99a2e';
         ctx.fillRect(66 + Math.min(96, Math.round(nameW)) + 3, y + 4, 19, 9);
@@ -685,12 +704,13 @@ function drawDexDetail() {
   ctx.fillStyle = '#243036';
   ctx.fillRect(0, 0, SCREEN_W, 18);
   txt(`No.${String(m.no).padStart(3, '0')}`, 8, 4, '#e0c67a', 'left', 10);
-  txt(st ? m.name : '???', 58, 4, '#f0e8d0', 'left', 10);
+  const dgw = st ? gradeBadge(gradeOf(m), 58, 4, 7) : 0;
+  txt(st ? m.name : '???', 58 + dgw + (st ? 2 : 0), 4, '#f0e8d0', 'left', 10);
   if (st && m.legend) {
     const w = Math.min(96, measure(m.name, 10));
     ctx.fillStyle = '#c99a2e';
-    ctx.fillRect(58 + Math.round(w) + 4, 4, 20, 9);
-    txt('전설', 58 + Math.round(w) + 14, 4, '#fff6d0', 'center', 7);
+    ctx.fillRect(58 + dgw + 6 + Math.round(w), 4, 20, 9);
+    txt('전설', 58 + dgw + 16 + Math.round(w), 4, '#fff6d0', 'center', 7);
   }
   txt('B 닫기', 232, 4, '#8d86a0', 'right', 8);
 
@@ -718,6 +738,7 @@ function drawDexDetail() {
   ctx.fillStyle = TYPES[m.type].color;
   ctx.fillRect(x, 34, 34, 12);
   txt(TYPES[m.type].name, x + 17, 36, '#101418', 'center', 8);
+  txt(`${gradeOf(m)} ${gradeInfo(gradeOf(m)).name}`, x + 40, 36, gradeInfo(gradeOf(m)).color, 'left', 8);
   txt(`출력 ${m.spec.power}`, x, 52, '#c8d0c8', 'left', 8);
   txt(`가속 ${m.spec.accel}`, x, 63, '#c8d0c8', 'left', 8);
   txt(`중량 ${m.spec.weight}`, x, 74, '#c8d0c8', 'left', 8);

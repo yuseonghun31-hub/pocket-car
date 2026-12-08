@@ -18,7 +18,7 @@ const G = {
   storage: [],
   dex: { seen: {}, caught: {} },
   bag: { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } },
-  meta: { sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {} },
+  meta: { sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, difficulty: 'normal' },
   story: {},
   flags: {},
   dialog: null,
@@ -135,8 +135,9 @@ function loadGame() {
     };
   }
   if (meta && typeof meta === 'object') {
-    G.meta = Object.assign({ sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '' }, meta);
+    G.meta = Object.assign({ sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: 'normal' }, meta);
   }
+  if (!DIFFS[G.meta.difficulty]) G.meta.difficulty = 'normal';   /* 구 세이브 호환 */
   G.story = (meta && meta.story && typeof meta.story === 'object') ? meta.story : {};
   if (typeof syncLegendFlags === 'function') syncLegendFlags();
 
@@ -167,6 +168,7 @@ function loadGame() {
   G.party.concat(G.storage).forEach(c => {
     c.lv = clamp(c.lv || 1, 1, 99);
     c.exp = c.exp || 0;
+    if (c.boost !== 1) c.boost = 1;          /* 난이도 보정값이 세이브에 남아 있으면 정리 */
     const mx = maxHpOf(CARS_BY_ID[c.id], c.lv);
     if (typeof c.hp !== 'number' || c.hp > mx) c.hp = mx;
     if (c.hp < 0) c.hp = 0;
@@ -178,6 +180,32 @@ function loadGame() {
 function statOf(base, lv) { return Math.floor(base * 2 * lv / 100) + 5; }
 function maxHpOf(model, lv) { return Math.floor(model.stats.hp * 2 * lv / 100) + lv + 10; }
 
+/* ---------------- 난이도 ----------------
+   meta.difficulty: easy / normal / hard (기본 normal, 언제든 변경 가능)
+   easy  : 적 공격력 ×0.85 · 아군 획득 EXP ×1.25
+   hard  : 적 스탯 ×1.15 · 상금 ×1.3 · 관장·보스 AI가 최선수 위주로 선택
+*/
+const DIFFS = {
+  easy: { key: 'easy', name: '쉬움', enemyAtk: 0.85, expGain: 1.25, prize: 1.0, enemyBoost: 1.0, aiSkill: 0.42 },
+  normal: { key: 'normal', name: '보통', enemyAtk: 1.0, expGain: 1.0, prize: 1.0, enemyBoost: 1.0, aiSkill: 0.7 },
+  hard: { key: 'hard', name: '어려움', enemyAtk: 1.0, expGain: 1.0, prize: 1.3, enemyBoost: 1.15, aiSkill: 0.94 },
+};
+const DIFF_ORDER = ['easy', 'normal', 'hard'];
+function difficulty() { return DIFFS[G.meta && G.meta.difficulty] ? G.meta.difficulty : 'normal'; }
+function diffCfg() { return DIFFS[difficulty()]; }
+function setDifficulty(k) {
+  if (!DIFFS[k]) return false;
+  G.meta.difficulty = k;
+  savePart('meta');
+  return true;
+}
+function cycleDifficulty(dir) {
+  const i = DIFF_ORDER.indexOf(difficulty());
+  const n = (i + (dir >= 0 ? 1 : DIFF_ORDER.length - 1)) % DIFF_ORDER.length;
+  setDifficulty(DIFF_ORDER[n]);
+  return DIFF_ORDER[n];
+}
+
 function newCar(id, lv) {
   const m = CARS_BY_ID[id];
   lv = clamp(lv || 1, 1, 99);
@@ -186,18 +214,24 @@ function newCar(id, lv) {
 }
 function statsOf(car) {
   const m = CARS_BY_ID[car.id];
+  const b = car.boost || 1;                 /* 난이도(어려움) 적 보정 */
   return {
-    max: maxHpOf(m, car.lv),
-    atk: statOf(m.stats.atk, car.lv),
-    def: statOf(m.stats.def, car.lv),
-    spd: statOf(m.stats.spd, car.lv),
+    max: Math.floor(maxHpOf(m, car.lv) * b),
+    atk: Math.floor(statOf(m.stats.atk, car.lv) * b),
+    def: Math.floor(statOf(m.stats.def, car.lv) * b),
+    spd: Math.floor(statOf(m.stats.spd, car.lv) * b),
   };
 }
 function modelOf(car) { return CARS_BY_ID[car.id]; }
-function expNeed(lv) { return lv * lv * 2; }
+/* ---------------- 경험치 ----------------
+   expNeed: 포켓몬식 중후반 성장 곡선 (lv^2.35) — 초반은 가볍고 후반 폭주를 막는다.
+   등급이 높을수록 같은 레벨에 더 많은 경험치가 필요하다 (C 0.9 ~ L 1.4).
+*/
+function expBase(lv) { return 4 * Math.pow(lv, 2.35) + 18 * lv; }
+function expNeed(lv, grade) { return Math.max(1, Math.floor(expBase(lv) * gradeExpMult(grade || 'B'))); }
+/* 종족값 기반 획득량: 등급이 높을수록(강할수록) 더 준다 */
 function expYield(model) {
-  const s = model.stats;
-  return Math.floor((s.hp + s.atk + s.def + s.spd) / 12);
+  return Math.max(1, Math.floor(carPower(model) / 8));
 }
 
 function healParty() {
@@ -502,6 +536,20 @@ function measure(s, size) {
   setFont(size || 11);
   return ctx.measureText(s).width;
 }
+
+/* ---------------- 등급 배지 (C · B · A · S · L) ---------------- */
+function gradeBadge(g, x, y, size) {
+  const info = gradeInfo(g);
+  const px = size || 7;
+  const w = px + 4, h = px + 3;
+  ctx.fillStyle = info.color;
+  ctx.fillRect(x, y, w, h);
+  ctx.fillStyle = 'rgba(255,255,255,0.30)';
+  ctx.fillRect(x, y, w, 1);
+  txt(g, x + w / 2, y + 1, info.ink, 'center', px);
+  return w;
+}
+function gradeBadgeW(size) { return (size || 7) + 4; }
 function wrapLines(s, maxW, size) {
   setFont(size || 11);
   const out = [];

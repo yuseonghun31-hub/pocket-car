@@ -62,9 +62,20 @@ function startWildBattle() {
   for (const it of table) { r -= it.w; if (r <= 0) { row = it; break; } }
   const lv = rndInt(row.min, row.max);
   const car = newCar(row.id, lv);
+  applyDiffToEnemy(car);
   flash('#ffffff', 0.3);
   beginBattle({ wild: car });
   Snd.play('encounter');
+}
+
+/* 난이도 '어려움': 적 스탯 ×1.15 (레벨·HP도 함께 재계산) */
+function applyDiffToEnemy(car) {
+  const boost = diffCfg().enemyBoost;
+  if (boost === 1) { car.boost = 1; return car; }
+  car.boost = boost;
+  car.hpMax = statsOf(car).max;
+  car.hp = car.hpMax;
+  return car;
 }
 
 function startTrainerBattle(tid, npc, after) {
@@ -76,7 +87,7 @@ function startTrainerBattle(tid, npc, after) {
   }
   const team = t.team.map(entry => {
     const id = entry.byStarter ? entry.byStarter[G.meta.starter] : entry.id;
-    return newCar(id, Math.max(2, entry.lv || 5));
+    return applyDiffToEnemy(newCar(id, Math.max(2, entry.lv || 5)));
   });
   beginBattle({ trainer: t, team, npc, trainerId: tid, after });
   Snd.play('encounter');
@@ -85,7 +96,7 @@ function startTrainerBattle(tid, npc, after) {
 function startLegendBattle(id, after) {
   const m = CARS_BY_ID[id];
   if (!m || !m.legend) return;
-  const car = newCar(id, m.lv || 24);
+  const car = applyDiffToEnemy(newCar(id, m.lv || 34));
   flash('#ffe9a8', 0.5);
   beginBattle({ wild: car, legend: true, after });
   Snd.play('encounter');
@@ -409,7 +420,7 @@ function fx(name, data) { return { t: 'fx', name, data: data || {} }; }
 
 function stageMul(s) { return s >= 0 ? 1 + s * 0.35 : 1 / (1 - s * 0.3); }
 
-function calcDamage(atkCar, defCar, move, sA, sD) {
+function calcDamage(atkCar, defCar, move, sA, sD, atkSide) {
   const dm = mOf(defCar);
   const as = statsOf(atkCar), ds = statsOf(defCar);
   const A = as.atk * stageMul(sA.atk);
@@ -420,6 +431,7 @@ function calcDamage(atkCar, defCar, move, sA, sD) {
   const crit = Math.random() < 1 / 16;
   if (crit) dmg *= 1.5;
   dmg *= rnd(0.86, 1);
+  if (atkSide === 'e' && diffCfg().enemyAtk !== 1) dmg *= diffCfg().enemyAtk;   /* 쉬움: 적 공격력 0.85 */
   return { dmg: Math.max(1, Math.floor(dmg)), tm, crit };
 }
 
@@ -475,7 +487,7 @@ function* useMoveGen(side, moveIdx) {
     return;
   }
 
-  const { dmg, tm, crit } = calcDamage(attacker, defender, mv, stA, stD);
+  const { dmg, tm, crit } = calcDamage(attacker, defender, mv, stA, stD, side);
 
   /* 돌진 → 임팩트 */
   Snd.play('swing');
@@ -599,16 +611,67 @@ function* battleSeq() {
   }
 }
 
+/* ---------------- 적 AI ----------------
+   상성·결정타·버프·회복의 기대값을 점수로 비교해 고른다.
+   일반 적은 실수 섞임(aiSkill), 관장·보스는 더 정확하게 최선수를 고른다.
+*/
+function moveDamageEst(mv, atkLv, atkStat, defStat, defType) {
+  const base = ((2 * atkLv / 5 + 2) * mv.p * (atkStat / Math.max(1, defStat))) / 50 + 2;
+  const tm = typeMult(mv.t, defType);
+  const acc = (typeof mv.a === 'number' ? mv.a : 100) / 100;
+  return base * tm * acc * 0.93;      /* 난수 평균(0.86~1.0) 반영 */
+}
+
 function enemyChoose() {
   const e = E();
-  const moves = mOf(e).moves;
-  const dmgIdx = moves.map((id, i) => ({ m: MOVES[id], i })).filter(o => o.m && o.m.p > 0);
-  if (dmgIdx.length && Math.random() < 0.8) {
-    const good = dmgIdx.filter(o => typeMult(o.m.t, mOf(P()).type) > 1);
-    if (good.length && Math.random() < 0.6) return pick(good).i;
-    return pick(dmgIdx).i;
+  const p = P();
+  const mE = mOf(e), mP = mOf(p);
+  const moves = mE.moves;
+  const eSt = statsOf(e), pSt = statsOf(p);
+  const stE = B.stage.e, stP = B.stage.p;
+  const hpF = e.hp / Math.max(1, eSt.max);
+  const boss = !!(B.trainer && (B.trainer.badge || B.trainer.boss));
+  const skill = clamp(diffCfg().aiSkill + (boss ? 0.12 : 0), 0, 0.97);
+  const atkNow = eSt.atk * stageMul(stE.atk);
+  const defNow = pSt.def * stageMul(stP.def);
+  const pMax = Math.max(1, pSt.max);
+
+  const list = [];
+  moves.forEach((id, i) => {
+    const mv = MOVES[id];
+    if (!mv) return;
+    let s = -1, dmgMove = false;
+    if (mv.p > 0) {
+      dmgMove = true;
+      const est = moveDamageEst(mv, e.lv, atkNow, defNow, mP.type);
+      s = est / pMax;
+      if (est >= p.hp) s += 1.0;                     /* 결정타를 노린다 */
+      if (typeMult(mv.t, mP.type) > 1) s += 0.06;    /* 상성 유리 */
+    } else if (mv.e === 'heal') {
+      s = hpF < 0.5 ? (0.34 * (1 - hpF)) * 1.9 : -1;
+    } else if (mv.e === 'atk+' || mv.e === 'def+' || mv.e === 'spd+') {
+      const stage = mv.e === 'atk+' ? stE.atk : mv.e === 'def+' ? stE.def : stE.spd;
+      if (stage >= 2) s = -1;
+      else if (hpF > 0.62) s = (mv.e === 'atk+' ? 0.3 : 0.26) - stage * 0.08;
+      else s = 0.02;
+    }
+    list.push({ i, s, dmgMove });
+  });
+  if (!list.length) return 0;
+
+  /* 최선수 선택 비율(skill), 나머지는 가중치 무작위 */
+  const best = list.reduce((a, b) => (b.s > a.s ? b : a), list[0]);
+  if (best.s > 0 && Math.random() < skill) return best.i;
+
+  const pool = list.filter(o => o.dmgMove && o.s > 0);
+  if (!pool.length) {
+    const any = list.filter(o => o.s > 0);
+    return any.length ? pick(any).i : rndInt(0, moves.length - 1);
   }
-  return rndInt(0, moves.length - 1);
+  const total = pool.reduce((a, b) => a + Math.max(0.05, b.s), 0);
+  let r = Math.random() * total;
+  for (const o of pool) { r -= Math.max(0.05, o.s); if (r <= 0) return o.i; }
+  return pool[0].i;
 }
 
 function* swapGen(idx) {
@@ -688,7 +751,9 @@ function* catchGen(kind) {
     yield fx('caught');
     yield wait(420);
     const car = E();
+    car.boost = 1;                     /* 난이도 보정은 야생 한정 — 잡힌 차에는 남기지 않는다 */
     car.hpMax = statsOf(car).max;
+    car.hp = Math.min(car.hp, car.hpMax);
     const where = addCaught(car);
     dexCatch(car.id);
     yield msg(`잡았다! ${eul(nm(car))} 얻었다!`);
@@ -724,20 +789,43 @@ function addCaught(car) {
   return 'full';
 }
 
+/* ---------------- 경험치 지급 ----------------
+   • 기절한 매 적 차량마다 지급 (트레이너전은 1.3배)
+   • 레벨 차이 보정: 상대가 높으면 추가, 낮으면 감소
+   • 난이도 '쉬움'은 획득 EXP ×1.25
+*/
+function expGainFor(car, opts) {
+  opts = opts || {};
+  const lv = car.lv;
+  const f = clamp(0.34 - 0.011 * lv, 0.135, 0.34);
+  const yieldF = expYield(mOf(car)) / 30;
+  let e = expBase(lv) * f * yieldF;
+  if (opts.bonus) e *= opts.bonus;
+  const diff = lv - P().lv;
+  e *= clamp(1 + diff * 0.05, 0.45, 1.6);
+  e *= diffCfg().expGain;
+  return Math.max(5, Math.floor(e));
+}
+
 function* winAfterCatchGen() {
-  const exp = Math.floor(expYield(mOf(E())) * E().lv / 4) + 3;
+  const exp = expGainFor(E());
   yield msg(`${eun(nm(P()))} ${exp}의 경험치를 얻었다!`, null, 780);
   yield* gainExpGen(P(), exp);
 }
 
 /* ---------------- 기절 · 승패 ---------------- */
 function* enemyFaintGen() {
+  const exp = expGainFor(E(), { bonus: B.trainer ? 1.3 : 1 });
   yield* faintCheckGen('e');
   if (B.legend) yield msg('전설의 카는 쓰러지지 않았다. 언젠가 다시 모습을 드러낼 것이다.', null, 1000);
   BGM.stop();
   Snd.play('victory');
-  const exp = Math.floor(expYield(mOf(E())) * E().lv / 2.5) + 4;
-  const money = B.isWild ? E().lv * 9 : 0;
+
+  /* 매 적 차량마다 경험치 */
+  yield msg(`${eun(nm(P()))} ${exp}의 경험치를 얻었다!`, null, 760);
+  yield* gainExpGen(P(), exp);
+
+  const money = B.isWild ? Math.round(E().lv * 9 * diffCfg().prize) : 0;
 
   if (B.trainer && B.eIdx < B.enemyParty.length - 1) {
     B.eIdx++;
@@ -751,9 +839,6 @@ function* enemyFaintGen() {
     return false;
   }
 
-  yield msg(`${eun(nm(P()))} ${exp}의 경험치를 얻었다!`, null, 760);
-  yield* gainExpGen(P(), exp);
-
   if (money > 0) {
     G.bag.credits += money;
     savePart('bag');
@@ -765,10 +850,11 @@ function* enemyFaintGen() {
   if (B.trainer) {
     B.result = 'win';
     for (const line of (B.trainer.out || [])) yield msg(line, B.trainer.name);
-    G.bag.credits += B.trainer.prize;
+    const prize = Math.round(B.trainer.prize * diffCfg().prize);
+    G.bag.credits += prize;
     savePart('bag');
     Snd.play('money');
-    yield msg(`승리 상금 ${B.trainer.prize} 크레딧!`, null, 900);
+    yield msg(`승리 상금 ${prize} 크레딧!`, null, 900);
     G.flags['tr_' + B.trainerId] = true;
     if (B.trainer.badge) {
       G.story['badge' + B.trainer.badge] = true;
@@ -793,8 +879,8 @@ function* enemyFaintGen() {
 
 function* gainExpGen(car, exp) {
   car.exp = (car.exp || 0) + exp;
-  while (car.exp >= expNeed(car.lv) && car.lv < 60) {
-    car.exp -= expNeed(car.lv);
+  while (car.exp >= expNeed(car.lv, gradeOf(mOf(car))) && car.lv < 60) {
+    car.exp -= expNeed(car.lv, gradeOf(mOf(car)));
     car.lv++;
     const oldMax = car.hpMax;
     car.hpMax = maxHpOf(mOf(car), car.lv);
@@ -1212,14 +1298,9 @@ function drawEnemyBox(x, y, car) {
   panel(x, y, 112, 32);
   ctx.fillStyle = TYPES[m.type].color;
   ctx.fillRect(x + 4, y + 4, 3, 24);
-  fitTxt(m.name, x + 12, y + 4, 44, C.ink, 10, 'left');
-  if (m.legend) {
-    const nmW = Math.min(44, Math.round(measure(m.name, 10)));
-    const tx = x + 14 + nmW;
-    ctx.fillStyle = '#c99a2e';
-    ctx.fillRect(tx, y + 4, 16, 8);
-    txt('전설', tx + 8, y + 4, '#fff6d0', 'center', 7);
-  }
+  const g = gradeOf(m);
+  const gw = gradeBadge(g, x + 12, y + 4, 7);
+  fitTxt(m.name, x + 12 + gw + 2, y + 4, 40, C.ink, 10, 'left');
   txt('Lv.' + car.lv, x + 104, y + 4, '#7a5f2a', 'right', 9);
   txt('HP', x + 12, y + 19, '#57506a', 'left', 8);
   const st = statsOf(car);
@@ -1231,7 +1312,9 @@ function drawPlayerBox(x, y, car) {
   panel(x, y, 112, 38);
   ctx.fillStyle = TYPES[m.type].color;
   ctx.fillRect(x + 4, y + 4, 3, 30);
-  fitTxt(m.name, x + 12, y + 4, 56, C.ink, 10, 'left');
+  const g = gradeOf(m);
+  const gw = gradeBadge(g, x + 12, y + 4, 7);
+  fitTxt(m.name, x + 12 + gw + 2, y + 4, 52, C.ink, 10, 'left');
   txt('Lv.' + car.lv, x + 104, y + 4, '#7a5f2a', 'right', 9);
   const st = statsOf(car);
   txt('HP', x + 12, y + 19, '#57506a', 'left', 8);
@@ -1241,7 +1324,7 @@ function drawPlayerBox(x, y, car) {
   ctx.fillStyle = '#a8a2b4';
   ctx.fillRect(x + 30, y + 31, 56, 2);
   ctx.fillStyle = '#6ab0e0';
-  ctx.fillRect(x + 30, y + 31, Math.round(56 * clamp((car.exp || 0) / expNeed(car.lv), 0, 1)), 2);
+  ctx.fillRect(x + 30, y + 31, Math.round(56 * clamp((car.exp || 0) / expNeed(car.lv, g), 0, 1)), 2);
 }
 
 function drawBattlePanel() {
