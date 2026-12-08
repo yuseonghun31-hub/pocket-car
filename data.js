@@ -4,11 +4,11 @@
    ========================================================= */
 
 const TYPES = {
-  classic: { name: '클래식', short: '클래식', color: '#c99a2e', dark: '#6d4f11', icon: '⚙' },
-  sport:   { name: '스포츠', short: '스포츠', color: '#e0502e', dark: '#6d1f10', icon: '▲' },
-  offroad: { name: '오프로드', short: '오프로드', color: '#6f9a3a', dark: '#2f4a13', icon: '■' },
-  muscle:  { name: '머슬', short: '머슬', color: '#b0312f', dark: '#4d1211', icon: '◆' },
-  ev:      { name: '전동', short: '전동', color: '#2f9ad6', dark: '#123c53', icon: '⚡' },
+  classic: { name: '클래식', short: '클래식', color: '#c99a2e', dark: '#6d4f11', ink: '#2a1e04', icon: '⚙' },
+  sport:   { name: '스포츠', short: '스포츠', color: '#e0502e', dark: '#6d1f10', ink: '#fff6f0', icon: '▲' },
+  offroad: { name: '오프로드', short: '오프로드', color: '#6f9a3a', dark: '#2f4a13', ink: '#f4fff0', icon: '■' },
+  muscle:  { name: '머슬', short: '머슬', color: '#b0312f', dark: '#4d1211', ink: '#fff2f0', icon: '◆' },
+  ev:      { name: '전동', short: '전동', color: '#2f9ad6', dark: '#123c53', ink: '#f2fbff', icon: '⚡' },
 };
 const TYPE_ORDER = ['classic', 'sport', 'offroad', 'muscle', 'ev'];
 

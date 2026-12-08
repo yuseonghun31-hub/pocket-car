@@ -18,7 +18,7 @@ const G = {
   storage: [],
   dex: { seen: {}, caught: {} },
   bag: { credits: 500, keys: { basic: 8, turbo: 0, master: 0 }, items: { booster: 4, tune: 0, fuel: 0 } },
-  meta: { sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, difficulty: 'normal' },
+  meta: { sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, difficulty: 'normal', textSpeed: 2 },
   story: {},
   flags: {},
   dialog: null,
@@ -135,7 +135,7 @@ function loadGame() {
     };
   }
   if (meta && typeof meta === 'object') {
-    G.meta = Object.assign({ sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: 'normal' }, meta);
+    G.meta = Object.assign({ sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: 'normal', textSpeed: 2 }, meta);
   }
   if (!DIFFS[G.meta.difficulty]) G.meta.difficulty = 'normal';   /* 구 세이브 호환 */
   G.story = (meta && meta.story && typeof meta.story === 'object') ? meta.story : {};
@@ -205,6 +205,13 @@ function cycleDifficulty(dir) {
   setDifficulty(DIFF_ORDER[n]);
   return DIFF_ORDER[n];
 }
+
+/* ---------------- 대사 속도 ----------------
+   meta.textSpeed: 1 느리게 · 2 보통 · 3 빠르게 (기본 보통)
+*/
+const TEXT_SPEEDS = { 1: { name: '느리게', mult: 0.65 }, 2: { name: '보통', mult: 1 }, 3: { name: '빠르게', mult: 1.8 } };
+function textSpeed() { const v = G.meta && G.meta.textSpeed; return TEXT_SPEEDS[v] ? v : 2; }
+function textSpeedMult() { return TEXT_SPEEDS[textSpeed()].mult; }
 
 function newCar(id, lv) {
   const m = CARS_BY_ID[id];
@@ -527,14 +534,17 @@ function fitTxt(s, cx, y, maxW, col, size, align) {
   txt(s, cx, y, col, align || 'center', sz);
 }
 
+/* 로마자 · 숫자는 한국어 읽는 소리로 받침을 판단한다 (GT → '티' → 는) */
+const JONG_LETTER = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 1, G: 0, H: 0, I: 0, J: 0, K: 0, L: 1, M: 1, N: 1, O: 0, P: 0, Q: 0, R: 1, S: 1, T: 0, U: 0, V: 0, W: 0, X: 1, Y: 0, Z: 0 };
+const JONG_DIGIT = { 0: 1, 1: 1, 2: 0, 3: 1, 4: 0, 5: 0, 6: 1, 7: 1, 8: 1, 9: 0 };
 function josa(word, pair) {
   const s = String(word).trim();
   const ch = s[s.length - 1] || '';
   const code = ch.charCodeAt(0);
   let hasJong = true;
   if (code >= 0xAC00 && code <= 0xD7A3) hasJong = ((code - 0xAC00) % 28) !== 0;
-  else if (/[a-zA-Z]/.test(ch)) hasJong = !/[aeiouyAEIOUY]/.test(ch);
-  else if (/[0-9]/.test(ch)) hasJong = true;
+  else if (/[a-zA-Z]/.test(ch)) hasJong = !!JONG_LETTER[ch.toUpperCase()];
+  else if (/[0-9]/.test(ch)) hasJong = !!JONG_DIGIT[ch];
   return hasJong ? pair[0] : pair[1];
 }
 const eun = w => w + josa(w, ['은', '는']);
@@ -550,10 +560,17 @@ function gradeBadge(g, x, y, size) {
   const info = gradeInfo(g);
   const px = size || 7;
   const w = px + 4, h = px + 3;
-  ctx.fillStyle = info.color;
+  ctx.fillStyle = 'rgba(12,10,18,0.55)';
+  ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+  const gr = ctx.createLinearGradient(x, y, x, y + h);
+  gr.addColorStop(0, shade(info.color, 0.20));
+  gr.addColorStop(1, shade(info.color, -0.12));
+  ctx.fillStyle = gr;
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = 'rgba(255,255,255,0.30)';
+  ctx.fillStyle = 'rgba(255,255,255,0.45)';
   ctx.fillRect(x, y, w, 1);
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(x, y + h - 1, w, 1);
   txt(g, x + w / 2, y + 1, info.ink, 'center', px);
   return w;
 }
@@ -602,13 +619,26 @@ function panel(x, y, w, h, opts) {
   opts = opts || {};
   const fill = opts.fill || C.cream;
   const line = opts.line || C.line;
-  if (opts.shadow !== false) shadowRect(x + 1, y + 1, w, h, 'rgba(10,8,16,0.28)');
+  if (opts.shadow !== false) shadowRect(x + 1, y + 1, w, h, 'rgba(10,8,16,0.30)');
+  /* 테두리 */
   ctx.fillStyle = line;
   ctx.fillRect(x, y, w, h);
-  ctx.fillStyle = shade(fill, 0.55);
+  /* 위·왼쪽 밝은 림 */
+  ctx.fillStyle = shade(fill, 0.62);
   ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+  /* 본문 */
   ctx.fillStyle = fill;
   ctx.fillRect(x + 2, y + 2, w - 4, h - 4);
+  /* 아래·오른쪽 안쪽 그늘로 도톰하게 */
+  ctx.fillStyle = 'rgba(60,50,40,0.10)';
+  ctx.fillRect(x + 2, y + h - 2, w - 4, 1);
+  ctx.fillRect(x + w - 2, y + 2, 1, h - 4);
+  /* 모서리 픽셀 */
+  ctx.fillStyle = line;
+  ctx.fillRect(x, y, 1, 1);
+  ctx.fillRect(x + w - 1, y, 1, 1);
+  ctx.fillRect(x, y + h - 1, 1, 1);
+  ctx.fillRect(x + w - 1, y + h - 1, 1, 1);
 }
 
 /* ---------------- 픽셀 스프라이트: 자동차 ---------------- */
@@ -1906,9 +1936,15 @@ function personSprite(kind, dir, frame) {
 function drawPerson(x, y, dir, frame, kind) {
   const c = personSprite(kind, dir, frame);
   const px = Math.round(x), py = Math.round(y);
-  ctx.fillStyle = 'rgba(16,24,16,0.26)';
-  ctx.fillRect(px + 3, py + PH - 3, PW - 6, 2);
-  ctx.fillRect(px + 5, py + PH - 1, PW - 10, 1);
+  ctx.save();
+  ctx.translate(px + PW / 2, py + PH - 1);
+  ctx.scale(1, 0.34);
+  const gr = ctx.createRadialGradient(0, 0, 1, 0, 0, 11);
+  gr.addColorStop(0, 'rgba(14,22,12,0.35)');
+  gr.addColorStop(1, 'rgba(14,22,12,0)');
+  ctx.fillStyle = gr;
+  ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
   ctx.drawImage(c, px, py);
 }
 

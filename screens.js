@@ -3,6 +3,8 @@
    타이틀 · 스타팅 · 메뉴 · 목표 · 도감 · 가방 · 상점 · 엔딩 · 입력 · 루프
    ========================================================= */
 
+const KEYSTATE = { a: false, b: false };
+
 const UI = {
   title: { cursor: 0 },
   starter: { cursor: 1, confirm: false },
@@ -16,7 +18,7 @@ const UI = {
   toast: null,
 };
 
-const MENU_ITEMS = ['파티', '도감', '가방', '목표', '난이도', '저장', '닫기'];
+const MENU_ITEMS = ['파티', '도감', '가방', '목표', '난이도', '대사 속도', '저장', '닫기'];
 const SHOP_ITEMS = [
   { id: 'basic', name: '일반 차키', price: 200, desc: '포획률 ×1.0' },
   { id: 'turbo', name: '터보 키', price: 800, desc: '포획률 ×1.75' },
@@ -133,7 +135,7 @@ function newGame() {
   G.storage = [];
   G.dex = { seen: {}, caught: {} };
   G.bag = { credits: 500, keys: { basic: 8, turbo: 0, master: 0 }, items: { booster: 4, tune: 0, fuel: 0 } };
-  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: G.meta.difficulty || 'normal' };
+  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: G.meta.difficulty || 'normal', textSpeed: textSpeed() };
   G.story = {};
   G.flags = {};
   G.mapId = 'town';
@@ -257,44 +259,52 @@ function openMenu() {
 
 function drawMenu() {
   drawField();
-  ctx.fillStyle = 'rgba(10,12,10,0.55)';
+  ctx.fillStyle = 'rgba(10,12,10,0.60)';
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
-  panel(52, 6, 136, 148);
-  txt('메뉴', 68, 11, '#6d3a8a', 'left', 11);
+  panel(50, 6, 140, 148);
+  txt('메뉴', 68, 10, '#6d3a8a', 'left', 11);
   ctx.fillStyle = '#c9c2ae';
-  ctx.fillRect(60, 25, 120, 1);
+  ctx.fillRect(58, 24, 124, 1);
   MENU_ITEMS.forEach((it, i) => {
-    const y = 30 + i * 13;
+    const y = 27 + i * 12;
     const sel = UI.menu.cursor === i;
     if (sel) {
       ctx.fillStyle = '#e8e0c8';
-      ctx.fillRect(60, y - 2, 120, 13);
+      ctx.fillRect(58, y - 1, 124, 12);
       ctx.fillStyle = '#c8433a';
-      ctx.fillRect(60, y - 2, 2, 13);
+      ctx.fillRect(58, y - 1, 2, 12);
     }
+    txt(it, 68, y, sel ? '#20202a' : '#575062', 'left', 9);
     if (it === '난이도') {
-      txt(it, 72, y, sel ? '#20202a' : '#575062', 'left', 10);
-      const d = diffCfg().name;
-      txt(`◀ ${d} ▶`, 176, y, sel ? '#6d3a8a' : '#8d86a0', 'right', 9);
-    } else {
-      txt(it, 72, y, sel ? '#20202a' : '#575062', 'left', 10);
+      txt('◀ ' + diffCfg().name + ' ▶', 178, y, sel ? '#6d3a8a' : '#8d86a0', 'right', 9);
+    } else if (it === '대사 속도') {
+      txt('◀ ' + TEXT_SPEEDS[textSpeed()].name + ' ▶', 178, y, sel ? '#6d3a8a' : '#8d86a0', 'right', 9);
     }
   });
   const o = objective();
-  txt(chapterTitle(), 60, 126, '#6d3a8a', 'left', 8);
-  wrapLines(o ? o.text : '', 120, 8).slice(0, 2).forEach((ln, i) => {
-    txt(ln, 60, 136 + i * 9, '#6a6270', 'left', 8);
+  ctx.fillStyle = '#c9c2ae';
+  ctx.fillRect(58, 121, 124, 1);
+  txt(chapterTitle(), 58, 125, '#6d3a8a', 'left', 8);
+  wrapLines(o ? o.text : '', 118, 8).slice(0, 2).forEach((ln, i) => {
+    txt(ln, 58, 135 + i * 9, '#6a6270', 'left', 8);
   });
 }
 
 function menuInput(act) {
-  const onDiff = MENU_ITEMS[UI.menu.cursor] === '난이도';
+  const cur = MENU_ITEMS[UI.menu.cursor];
   if (act === 'up') { UI.menu.cursor = (UI.menu.cursor + MENU_ITEMS.length - 1) % MENU_ITEMS.length; Snd.play('cursor'); }
   else if (act === 'down') { UI.menu.cursor = (UI.menu.cursor + 1) % MENU_ITEMS.length; Snd.play('cursor'); }
-  else if ((act === 'left' || act === 'right') && onDiff) {
+  else if ((act === 'left' || act === 'right') && cur === '난이도') {
     const d = cycleDifficulty(act === 'right' ? 1 : -1);
     Snd.play('select');
     toast(`난이도 · ${DIFFS[d].name}`);
+  }
+  else if ((act === 'left' || act === 'right') && cur === '대사 속도') {
+    const n = clamp(textSpeed() + (act === 'right' ? 1 : -1), 1, 3);
+    G.meta.textSpeed = n;
+    savePart('meta');
+    Snd.play('select');
+    toast(`대사 속도 · ${TEXT_SPEEDS[n].name}`);
   }
   else if (act === 'b') { Snd.play('cancel'); G.mode = 'FIELD'; }
   else if (act === 'a') {
@@ -307,6 +317,11 @@ function menuInput(act) {
     else if (it === '난이도') {
       const d = cycleDifficulty(1);
       toast(`난이도 · ${DIFFS[d].name}`);
+    }
+    else if (it === '대사 속도') {
+      G.meta.textSpeed = textSpeed() >= 3 ? 1 : textSpeed() + 1;
+      savePart('meta');
+      toast(`대사 속도 · ${TEXT_SPEEDS[textSpeed()].name}`);
     }
     else if (it === '저장') doSave();
     else G.mode = 'FIELD';
@@ -334,12 +349,14 @@ function drawQuest() {
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   ctx.fillStyle = '#26303c';
   ctx.fillRect(0, 0, SCREEN_W, 18);
+  ctx.fillStyle = '#37455a';
+  ctx.fillRect(0, 17, SCREEN_W, 1);
   txt('모험 목표', 8, 3, '#f0e8d0', 'left', 10);
-  if (G.meta.title) txt(`「${G.meta.title}」`, 122, 4, '#f5d76e', 'center', 8);
+  if (G.meta.title) txt(`「${G.meta.title}」`, 116, 4, '#f5d76e', 'center', 8);
   txt(`배지 ${G.meta.badges || 0}/3`, 232, 4, '#e0c67a', 'right', 9);
 
   const o = objective();
-  panel(6, 20, 228, 56, { fill: '#f8f4e6' });
+  panel(6, 21, 228, 54, { fill: '#f8f4e6' });
   txt(chapterTitle(), 14, 26, '#6d3a8a', 'left', 10);
   ctx.fillStyle = '#c9c2ae';
   ctx.fillRect(14, 38, 212, 1);
@@ -348,48 +365,48 @@ function drawQuest() {
   });
   if (o && o.where) txt(`▸ ${o.where}`, 14, 64, '#3f7a3a', 'left', 8);
 
-  /* 배지 */
+  /* 진행도 보드 */
+  ctx.fillStyle = '#1b232d';
+  ctx.fillRect(6, 79, 228, 34);
+  ctx.fillStyle = '#2c3846';
+  ctx.fillRect(6, 79, 228, 1);
+  ctx.fillRect(6, 112, 228, 1);
+  txt('배지', 12, 82, '#7f8f9e', 'left', 7);
   const badges = [['Route', '국도'], ['Circuit', '서킷'], ['Offroad', '험로']];
   badges.forEach(([k, n], i) => {
-    const x = 12 + i * 40;
+    const x = 12 + i * 36;
     const on = !!G.story['badge' + k];
     ctx.fillStyle = on ? '#e0c060' : '#2a323a';
-    ctx.beginPath(); ctx.arc(x + 8, 84, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(x + 8, 98, 8, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = on ? '#8a6a10' : '#3a444e';
-    ctx.beginPath(); ctx.arc(x + 8, 84, 5, 0, Math.PI * 2); ctx.fill();
-    if (on) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 5, 82, 6, 2); ctx.fillRect(x + 7, 80, 2, 6); }
-    txt(n, x + 8, 94, on ? '#e8dcc0' : '#5a6470', 'center', 8);
+    ctx.beginPath(); ctx.arc(x + 8, 98, 5, 0, Math.PI * 2); ctx.fill();
+    if (on) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 5, 96, 6, 2); ctx.fillRect(x + 7, 94, 2, 6); }
+    txt(n, x + 8, 106, on ? '#e8dcc0' : '#5a6470', 'center', 7);
   });
 
-  /* ECU 단서 3조각 */
-  txt('ECU 단서', 140, 76, '#8d9aa6', 'left', 8);
+  txt('ECU 단서', 128, 82, '#7f8f9e', 'left', 7);
   const clue = [['clueF40', 'F40'], ['clueMcl', 'MCL'], ['clueChi', 'CHI']];
   clue.forEach(([k, n], i) => {
     const on = !!G.story[k];
-    const x = 140 + i * 30;
+    const x = 128 + i * 22;
     ctx.fillStyle = on ? '#c99a2e' : '#232c36';
-    ctx.fillRect(x, 86, 26, 11);
+    ctx.fillRect(x, 92, 19, 10);
     if (on) {
       ctx.fillStyle = '#8a6a10';
-      ctx.fillRect(x + 1, 87, 24, 9);
+      ctx.fillRect(x + 1, 93, 17, 8);
       ctx.fillStyle = '#fff3b0';
-      ctx.fillRect(x + 3, 89, 2, 2);
+      ctx.fillRect(x + 2, 94, 2, 2);
     }
-    txt(n, x + 13, 88, on ? '#fff3b0' : '#4f5a66', 'center', 7);
+    txt(n, x + 9, 93, on ? '#fff3b0' : '#4f5a66', 'center', 6);
   });
 
-  /* 전설 3대 */
   LEGEND_ORDER.forEach((id, i) => {
     const on = !!G.story['legend_' + id];
-    const x = 140 + i * 30;
-    txt(on ? '●' : '○', x, 100, on ? '#5fc85f' : '#3a444e', 'left', 7);
+    const x = 128 + i * 36;
+    txt(on ? '●' : '○', x, 105, on ? '#5fc85f' : '#3a444e', 'left', 7);
     const label = { f40: 'F40', mclarenf1: 'MCL', chiron: 'CHI' }[id];
-    txt(label, x + 9, 100, on ? '#c8d4c8' : '#5a6470', 'left', 7);
+    txt(label, x + 8, 105, on ? '#c8d4c8' : '#5a6470', 'left', 7);
   });
-
-  const main = STAGES.filter(s => s.chapter <= 5);
-  ctx.fillStyle = '#232c36';
-  ctx.fillRect(8, 108, 224, 1);
 
   /* 다음 목표 2개 */
   let idx;
@@ -397,22 +414,22 @@ function drawQuest() {
     idx = STAGES.findIndex(s => o && s.id === o.id);
     if (idx < 0) idx = STAGES.length;
   } else {
+    const main = STAGES.filter(s => s.chapter <= 5);
     idx = main.findIndex(s => !G.story[s.id]);
     if (idx < 0) idx = main.length;
   }
-  STAGES.slice(Math.max(0, idx), Math.max(0, idx) + 2).forEach((st, i) => {
-    const y = 114 + i * 12;
+  const list = (G.story.ending ? STAGES : STAGES.filter(s => s.chapter <= 5));
+  list.slice(Math.max(0, idx), Math.max(0, idx) + 2).forEach((st, i) => {
+    const y = 118 + i * 11;
     const done = !!G.story[st.id];
     const cur = i === 0;
-    let label = `${st.chapter}장 ${st.text}`;
-    while (label.length > 6 && measure(label, 8) > 220) label = label.slice(0, -2);
-    txt(`${done ? '✓' : (cur ? '▶' : '·')} ${label}`, 10, y, cur ? '#ffe9a8' : '#7a8490', 'left', 8);
+    txt(`${done ? '✓' : (cur ? '▶' : '·')} ${st.chapter}장 ${st.text}`, 10, y, cur ? '#ffe9a8' : '#7a8490', 'left', 7);
   });
   if (!o) {
-    txt(`도감 ${dexCount()}/${DEX_TOTAL} · 전설 ${legendsCaught()}/3`, 10, 120, '#c8d0c8', 'left', 8);
-    txt('자유 주행 — 도감을 완성해 보자.', 10, 132, '#7a8490', 'left', 8);
+    txt(`도감 ${dexCount()}/${DEX_TOTAL} · 전설 ${legendsCaught()}/3`, 10, 128, '#c8d0c8', 'left', 8);
+    txt('자유 주행 — 도감을 완성해 보자.', 10, 138, '#7a8490', 'left', 8);
   }
-  txt('B 닫기', 232, 148, '#6a7480', 'right', 8);
+  txt('B 닫기', 232, 149, '#6a7480', 'right', 8);
 }
 
 function questInput(act) {
@@ -433,25 +450,29 @@ function drawParty() {
   if (UI.party.mode === 'detail') return drawPartyDetail();
 
   const onStorage = UI.party.tab === 'storage';
-  ctx.fillStyle = '#2c3a3c';
-  ctx.fillRect(0, 0, SCREEN_W, 18);
+  ctx.fillStyle = '#232f31';
+  ctx.fillRect(0, 0, SCREEN_W, 21);
+  ctx.fillStyle = '#33474a';
+  ctx.fillRect(0, 20, SCREEN_W, 1);
   const tabs = [['파티', 'party', `${G.party.length}/6`], ['차고', 'storage', String(G.storage.length)]];
-  let tx = 8;
+  let tx = 6;
   tabs.forEach(([label, id, count]) => {
     const active = UI.party.tab === id;
-    const w = measure(label, 10) + measure(count, 8) + 28;
+    const w = measure(label, 9) + measure(count, 8) + 26;
     if (active) {
       ctx.fillStyle = '#e8e2cc';
-      ctx.fillRect(tx - 4, 2, w, 14);
-      txt(label, tx + 4, 4, '#1b2426', 'left', 10);
-      txt(count, tx + w - 6, 5, '#5a5248', 'right', 8);
+      ctx.fillRect(tx, 3, w, 16);
+      ctx.fillStyle = '#c8433a';
+      ctx.fillRect(tx, 3, w, 2);
+      txt(label, tx + 6, 7, '#1b2426', 'left', 9);
+      txt(count, tx + w - 6, 7, '#6a6050', 'right', 8);
     } else {
-      txt(label, tx + 4, 4, '#8f9c98', 'left', 10);
-      txt(count, tx + w - 6, 5, '#5f6c68', 'right', 8);
+      txt(label, tx + 6, 7, '#8f9c98', 'left', 9);
+      txt(count, tx + w - 6, 7, '#5f6c68', 'right', 8);
     }
-    tx += w + 8;
+    tx += w + 6;
   });
-  txt('◀▶', 232, 5, '#5f6c68', 'right', 8);
+  txt('◀▶', 232, 7, '#5f6c68', 'right', 8);
 
   const list = onStorage ? G.storage : G.party;
   const vis = 6;
@@ -463,7 +484,7 @@ function drawParty() {
 
   for (let i = 0; i < vis; i++) {
     const idx = scroll + i;
-    const y = 21 + i * 20;
+    const y = 24 + i * 19;
     const c = list[idx];
     const sel = UI.party.cursor === idx && !!c;
     if (!c) {
@@ -518,40 +539,55 @@ function drawPartyDetail() {
   txt(`No.${String(m.no).padStart(2, '0')}`, 8 + gw + 2 + nameW + 6, 5, '#7f8a80', 'left', 8);
   txt('B 닫기', 232, 5, '#8d86a0', 'right', 8);
 
-  drawCar(ctx, m, 8, 20, CAR_PX, true);
-  txt(`${m.maker} · ${m.year}`, 8, 86, '#a8b8b0', 'left', 8);
+  drawCar(ctx, m, 8, 18, CAR_PX, true);
+  txt(`${m.maker} · ${m.year}`, 8, 82, '#a8b8b0', 'left', 8);
+  ctx.fillStyle = 'rgba(0,0,0,0.35)';
+  ctx.fillRect(7, 93, 37, 13);
   ctx.fillStyle = TYPES[m.type].color;
-  ctx.fillRect(8, 97, 34, 11);
-  txt(TYPES[m.type].name, 25, 98, '#101418', 'center', 8);
+  ctx.fillRect(8, 94, 34, 11);
+  txt(TYPES[m.type].name, 25, 95, TYPES[m.type].ink || '#101418', 'center', 8);
 
   const x = 128;
-  txt(`Lv.${c.lv}`, x, 22, '#ffe9a8', 'left', 11);
-  txt(`HP  ${Math.max(0, c.hp)}/${c.hpMax}`, x, 38, '#d8e0d8', 'left', 9);
+  txt(`Lv.${c.lv}`, x, 20, '#ffe9a8', 'left', 11);
+  txt(`HP  ${Math.max(0, c.hp)}/${c.hpMax}`, x, 35, '#d8e0d8', 'left', 9);
   ctx.fillStyle = '#0f1a18';
-  ctx.fillRect(x, 49, 74, 4);
+  ctx.fillRect(x, 46, 74, 4);
   const r = c.hp / Math.max(1, c.hpMax);
   ctx.fillStyle = r > 0.5 ? '#4fa84a' : r > 0.22 ? '#d8a63a' : '#c8433a';
-  ctx.fillRect(x, 49, Math.round(74 * clamp(r, 0, 1)), 4);
-  txt(`공격 ${statsOf(c).atk}`, x, 58, '#c8d4c8', 'left', 9);
-  txt(`방어 ${statsOf(c).def}`, x, 69, '#c8d4c8', 'left', 9);
-  txt(`속도 ${statsOf(c).spd}`, x, 80, '#c8d4c8', 'left', 9);
+  ctx.fillRect(x, 46, Math.round(74 * clamp(r, 0, 1)), 4);
+  txt(`공격 ${statsOf(c).atk}`, x, 54, '#c8d4c8', 'left', 9);
+  txt(`방어 ${statsOf(c).def}`, x, 65, '#c8d4c8', 'left', 9);
+  txt(`속도 ${statsOf(c).spd}`, x, 76, '#c8d4c8', 'left', 9);
   const need = expNeed(c.lv, gradeOf(m));
-  txt(`다음 Lv까지 ${Math.max(0, need - (c.exp || 0))}`, x, 91, '#8fb08f', 'left', 8);
+  txt(`다음 Lv까지 ${Math.max(0, need - (c.exp || 0))}`, x, 88, '#8fb08f', 'left', 8);
 
-  panel(4, 112, 232, 44);
+  panel(4, 104, 232, 44);
   m.moves.forEach((id, i) => {
     const mv = MOVES[id];
-    const y = 116 + i * 10;
+    const y = 109 + i * 9;
     ctx.fillStyle = TYPES[mv.t].color;
     ctx.fillRect(12, y + 1, 6, 6);
     txt(mv.n, 24, y - 1, C.ink, 'left', 9);
-    txt(mv.p ? '위력 ' + mv.p : '보조', 226, y - 1, '#7a7086', 'right', 8);
+    txt(mv.p ? '위력 ' + mv.p : '보조', 224, y - 1, '#7a7086', 'right', 8);
   });
+  if (G.party.length > 1) txt('▲▼ 파티 순서 변경 · B 닫기', 120, 150, '#7f8a86', 'center', 8);
 }
 
 function partyInput(act) {
   if (UI.party.mode === 'detail') {
-    if (act === 'b' || act === 'a') { UI.party.mode = 'list'; Snd.play('cancel'); }
+    if (act === 'b' || act === 'a') { UI.party.mode = 'list'; Snd.play('cancel'); return; }
+    /* ▲▼ 로 파티 순서 바꾸기 */
+    if ((act === 'up' || act === 'down') && G.party.length > 1) {
+      const i = UI.party.cursor;
+      const j = act === 'up' ? i - 1 : i + 1;
+      if (j >= 0 && j < G.party.length) {
+        const t = G.party[i]; G.party[i] = G.party[j]; G.party[j] = t;
+        UI.party.cursor = j;
+        savePart('party');
+        Snd.play('cursor');
+        toast('파티 순서를 바꿨다');
+      } else Snd.play('bump');
+    }
     return;
   }
   const onStorage = UI.party.tab === 'storage';
@@ -737,7 +773,7 @@ function drawDexDetail() {
   txt(`${m.maker} · ${m.year}`, x, 22, '#a8b8b0', 'left', 9);
   ctx.fillStyle = TYPES[m.type].color;
   ctx.fillRect(x, 34, 34, 12);
-  txt(TYPES[m.type].name, x + 17, 36, '#101418', 'center', 8);
+  txt(TYPES[m.type].name, x + 17, 36, TYPES[m.type].ink || '#101418', 'center', 8);
   txt(`${gradeOf(m)} ${gradeInfo(gradeOf(m)).name}`, x + 40, 36, gradeInfo(gradeOf(m)).color, 'left', 8);
   txt(`출력 ${m.spec.power}`, x, 52, '#c8d0c8', 'left', 8);
   txt(`가속 ${m.spec.accel}`, x, 63, '#c8d0c8', 'left', 8);
@@ -776,6 +812,7 @@ function dexInput(act) {
 function openBag() {
   G.mode = 'BAG';
   UI.bag.cursor = 0;
+  UI.bag.pick = null;
 }
 
 function bagList() {
@@ -796,16 +833,17 @@ function drawBag() {
   ctx.fillRect(0, 0, SCREEN_W, 18);
   txt('가방', 8, 4, '#f0e8d0', 'left', 10);
   txt(`${G.bag.credits} C`, 232, 4, '#e0c67a', 'right', 10);
+  if (UI.bag.pick) return drawBagPicker();
 
   const list = bagList();
   list.forEach((it, i) => {
-    const y = 19 + i * 18;
+    const y = 21 + i * 17;
     const sel = UI.bag.cursor === i;
     if (sel) {
       ctx.fillStyle = 'rgba(245,215,110,0.16)';
-      ctx.fillRect(2, y - 2, 236, 17);
+      ctx.fillRect(2, y - 1, 236, 16);
       ctx.fillStyle = '#c99a2e';
-      ctx.fillRect(2, y - 2, 2, 17);
+      ctx.fillRect(2, y - 1, 2, 16);
     }
     txt(it.n, 12, y, sel ? '#ffe9a8' : '#dcd8c8', 'left', 9);
     txt(it.d, 92, y + 1, '#8f9a96', 'left', 7);
@@ -815,13 +853,61 @@ function drawBag() {
   panel(4, 124, 232, 32);
   const it = list[UI.bag.cursor];
   const usable = it && (it.k === 'booster' || it.k === 'tune' || it.k === 'fuel');
-  txt(usable ? 'A 사용 (HP가 줄어든 자동차에게)' : '차키는 배틀에서 던져 쓴다', 12, 130, C.ink, 'left', 9);
-  txt('B 닫기', 12, 143, '#6a6270', 'left', 8);
-  txt(`보유 ${it ? it.c : 0}개`, 232, 130, '#7a7086', 'right', 8);
+  txt(usable ? 'A 사용 — HP가 줄어든 차에게' : '차키는 배틀에서 던져 쓴다', 12, 129, C.ink, 'left', 9);
+  txt('B 닫기', 12, 142, '#6a6270', 'left', 8);
+  txt(`보유 ${it ? it.c : 0}개`, 228, 129, '#7a7086', 'right', 8);
+}
+
+/* 아이템을 쓸 자동차 고르기 */
+function drawBagPicker() {
+  const pk = UI.bag.pick;
+  ctx.fillStyle = 'rgba(8,10,12,0.55)';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  panel(16, 26, 208, 112);
+  const itemName = (ITEM_INFO[pk.k] || {}).n || '아이템';
+  txt(itemName + ' — 어느 차에 쓸까?', 26, 32, '#6d3a8a', 'left', 10);
+  G.party.forEach((c, i) => {
+    const m = mOf(c);
+    const y = 48 + i * 14;
+    const sel = pk.cursor === i;
+    if (sel) {
+      ctx.fillStyle = '#e8e0c8';
+      ctx.fillRect(24, y - 2, 192, 13);
+      ctx.fillStyle = '#c8433a';
+      ctx.fillRect(24, y - 2, 2, 13);
+    }
+    fitTxt(m.name, 34, y, 96, sel ? '#20202a' : '#575062', 9, 'left');
+    const r = c.hp / Math.max(1, c.hpMax);
+    ctx.fillStyle = '#b9b2a0';
+    ctx.fillRect(136, y + 2, 38, 3);
+    ctx.fillStyle = r > 0.5 ? '#4fa84a' : r > 0.22 ? '#d8a63a' : '#c8433a';
+    ctx.fillRect(136, y + 2, Math.round(38 * clamp(r, 0, 1)), 3);
+    txt(`${Math.max(0, c.hp)}/${c.hpMax}`, 218, y - 1, sel ? '#20202a' : '#7a7086', 'right', 8);
+  });
+  txt('A 사용 · B 취소', 120, 130, '#6a6270', 'center', 8);
 }
 
 function bagInput(act) {
   const list = bagList();
+  if (UI.bag.pick) {
+    const pk = UI.bag.pick;
+    const n = G.party.length;
+    if (act === 'up') { pk.cursor = (pk.cursor + n - 1) % n; Snd.play('cursor'); }
+    else if (act === 'down') { pk.cursor = (pk.cursor + 1) % n; Snd.play('cursor'); }
+    else if (act === 'b') { UI.bag.pick = null; Snd.play('cancel'); }
+    else if (act === 'a') {
+      const target = G.party[pk.cursor];
+      if (!target) { UI.bag.pick = null; return; }
+      if (target.hp >= target.hpMax) { Snd.play('bump'); toast('HP가 이미 가득하다'); return; }
+      G.bag.items[pk.k]--;
+      target.hp = Math.min(target.hpMax, target.hp + (pk.k === 'booster' ? 30 : 999));
+      savePart('bag'); savePart('party');
+      Snd.play('heal');
+      toast(`${mOf(target).name} HP 회복!`);
+      UI.bag.pick = null;
+    }
+    return;
+  }
   if (act === 'up') { UI.bag.cursor = (UI.bag.cursor + list.length - 1) % list.length; Snd.play('cursor'); }
   else if (act === 'down') { UI.bag.cursor = (UI.bag.cursor + 1) % list.length; Snd.play('cursor'); }
   else if (act === 'b') { Snd.play('cancel'); G.mode = 'MENU'; }
@@ -829,13 +915,19 @@ function bagInput(act) {
     const it = list[UI.bag.cursor];
     if (it.k === 'booster' || it.k === 'tune' || it.k === 'fuel') {
       if (it.c <= 0) { Snd.play('bump'); toast('없는 아이템이다'); return; }
-      const target = G.party.find(c => c.hp < c.hpMax);
-      if (!target) { Snd.play('bump'); toast('HP가 가득 찬 자동차뿐이다'); return; }
-      G.bag.items[it.k]--;
-      target.hp = Math.min(target.hpMax, target.hp + (it.k === 'booster' ? 30 : 999));
-      savePart('bag'); savePart('party');
-      Snd.play('heal');
-      toast(`${mOf(target).name} HP 회복!`);
+      const hurt = G.party.filter(c => c.hp < c.hpMax);
+      if (!hurt.length) { Snd.play('bump'); toast('HP가 가득 찬 자동차뿐이다'); return; }
+      if (hurt.length === 1) {
+        const target = hurt[0];
+        G.bag.items[it.k]--;
+        target.hp = Math.min(target.hpMax, target.hp + (it.k === 'booster' ? 30 : 999));
+        savePart('bag'); savePart('party');
+        Snd.play('heal');
+        toast(`${mOf(target).name} HP 회복!`);
+      } else {
+        UI.bag.pick = { k: it.k, cursor: Math.max(0, G.party.indexOf(hurt[0])) };
+        Snd.play('select');
+      }
     } else {
       Snd.play('bump');
       toast('차키는 배틀에서 사용');
@@ -856,22 +948,34 @@ function drawShop() {
   ctx.fillStyle = '#20262a';
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   ctx.fillStyle = '#2f3a40';
-  ctx.fillRect(0, 0, SCREEN_W, 16);
-  txt('차키 상점', 8, 3, '#f0e8d0');
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  ctx.fillStyle = '#3f4c52';
+  ctx.fillRect(0, 17, SCREEN_W, 1);
+  txt('차키 상점', 8, 3, '#f0e8d0', 'left', 10);
   txt(`${G.bag.credits} C`, 232, 3, '#e0c67a', 'right', 10);
 
   SHOP_ITEMS.forEach((it, i) => {
-    const y = 22 + i * 20;
+    const y = 23 + i * 20;
     const sel = UI.shop.cursor === i;
-    if (sel) { ctx.fillStyle = 'rgba(245,215,110,0.16)'; ctx.fillRect(2, y - 2, 236, 19); }
-    txt(it.name, 12, y, sel ? '#ffe9a8' : '#dcd8c8', 'left', 10);
-    txt(it.desc, 12, y + 10, '#8f9a96', 'left', 8);
-    txt(`${it.price}C`, 232, y + 2, G.bag.credits >= it.price ? '#e0e8e0' : '#8a6a6a', 'right', 10);
+    if (sel) {
+      ctx.fillStyle = 'rgba(245,215,110,0.16)';
+      ctx.fillRect(2, y - 4, 236, 19);
+      ctx.fillStyle = '#c8433a';
+      ctx.fillRect(2, y - 4, 2, 19);
+    }
+    txt(it.name, 12, y - 2, sel ? '#ffe9a8' : '#dcd8c8', 'left', 10);
+    txt(it.desc, 96, y, '#8f9a96', 'left', 7);
+    const own = it.id in G.bag.keys ? G.bag.keys[it.id] : (G.bag.items[it.id] || 0);
+    txt(`${it.price}C`, 232, y - 2, G.bag.credits >= it.price ? '#e8efd8' : '#8a6a6a', 'right', 10);
+    txt(`보유 ${own}`, 182, y, '#6f7a76', 'right', 7);
   });
 
-  panel(4, 126, 232, 30);
-  txt('주인: 차키는 많이 살수록 좋아!', 12, 132, C.ink, 'left', 10);
-  txt('A 구매 · B 나가기', 12, 146, '#6a6270', 'left', 8);
+  panel(4, 128, 232, 28);
+  const it = SHOP_ITEMS[UI.shop.cursor] || SHOP_ITEMS[0];
+  const own = it.id in G.bag.keys ? G.bag.keys[it.id] : (G.bag.items[it.id] || 0);
+  txt(it.name + ' · 보유 ' + own + '개', 12, 132, C.ink, 'left', 9);
+  txt('A 구매 · B 나가기', 12, 143, '#6a6270', 'left', 8);
+  txt(G.bag.credits >= it.price ? '구매 가능' : '크레딧 부족', 232, 132, G.bag.credits >= it.price ? '#3f7a3a' : '#c8433a', 'right', 8);
 }
 
 function shopInput(act) {
@@ -1118,6 +1222,15 @@ function toggleSound() {
    메인 루프
    ========================================================= */
 function update(dt) {
+  /* B를 누르고 있으면 대사를 잇달아 넘긴다 (선택지에서는 멈춤) */
+  const d = G.dialog;
+  if (d && !d.choice && KEYSTATE.b) {
+    G.ff = (G.ff || 0) + dt;
+    if (G.ff > 0.26) {
+      G.ffStep = (G.ffStep || 0) + dt;
+      if (G.ffStep > 0.085) { G.ffStep = 0; dialogInput('a'); }
+    }
+  } else { G.ff = 0; G.ffStep = 0; }
   if (G.dialog) updateDialog(dt);
   if (UI.toast) { UI.toast.t -= dt; if (UI.toast.t <= 0) UI.toast = null; }
   if (G.flash) { G.flash.t += dt; if (G.flash.t >= G.flash.dur) G.flash = null; }
@@ -1149,9 +1262,13 @@ function render() {
   if (UI.toast) {
     const a = Math.min(1, UI.toast.t * 3);
     ctx.globalAlpha = a;
-    const w = Math.min(232, measure(UI.toast.text, 10) + 20);
-    panel(120 - w / 2, 4, w, 20, { fill: '#fdfaf0' });
-    txt(UI.toast.text, 120, 9, '#20202a', 'center', 10);
+    const lines = wrapLines(UI.toast.text, 150, 9).slice(0, 2);
+    let w = 0;
+    lines.forEach(l => { w = Math.max(w, measure(l, 9)); });
+    w = Math.min(160, w + 18);
+    const h = lines.length * 11 + 7;
+    panel(4, 3, w, h, { fill: '#fdfaf0' });
+    lines.forEach((l, i) => txt(l, 12, 7 + i * 11, '#20202a', 'left', 9));
     ctx.globalAlpha = 1;
   }
   if (G.flash) {
@@ -1225,8 +1342,14 @@ function boot() {
     dpad.addEventListener('contextmenu', e => e.preventDefault());
   }
 
-  document.getElementById('btnA').addEventListener('pointerdown', e => { e.preventDefault(); input('a'); });
-  document.getElementById('btnB').addEventListener('pointerdown', e => { e.preventDefault(); input('b'); });
+  const btnA = document.getElementById('btnA'), btnB = document.getElementById('btnB');
+  btnA.addEventListener('pointerdown', e => { e.preventDefault(); KEYSTATE.a = true; input('a'); });
+  btnB.addEventListener('pointerdown', e => { e.preventDefault(); KEYSTATE.b = true; input('b'); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
+    btnA.addEventListener(ev, () => { KEYSTATE.a = false; });
+    btnB.addEventListener(ev, () => { KEYSTATE.b = false; });
+  });
+  window.addEventListener('pointerup', () => { KEYSTATE.a = false; KEYSTATE.b = false; });
   const sndBtn = document.getElementById('sbSnd');
   if (sndBtn) sndBtn.addEventListener('click', e => { e.preventDefault(); toggleSound(); });
 
@@ -1256,12 +1379,17 @@ function boot() {
     const act = KEYMAP[e.key];
     if (!act) return;
     e.preventDefault();
+    if (act === 'a') KEYSTATE.a = true;
+    if (act === 'b') KEYSTATE.b = true;
     if (DIRS[act]) { if (!e.repeat) pressDir(act); }
     else if (!e.repeat) input(act);
   });
   window.addEventListener('keyup', e => {
     const act = KEYMAP[e.key];
-    if (act && DIRS[act]) { e.preventDefault(); releaseDir(act); }
+    if (!act) return;
+    if (act === 'a') KEYSTATE.a = false;
+    if (act === 'b') KEYSTATE.b = false;
+    if (DIRS[act]) { e.preventDefault(); releaseDir(act); }
   });
   window.addEventListener('blur', () => { releaseAllDirs(); dpId = null; dpDir = null; });
 
