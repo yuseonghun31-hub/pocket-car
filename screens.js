@@ -55,61 +55,135 @@ function updateHUD() {
    ========================================================= */
 function drawTitle() {
   const t = G.t;
-  const bands = ['#1b2836', '#26384a', '#3d5162', '#7d6a60', '#b98356'];
-  bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 20, SCREEN_W, 20); });
-  ctx.fillStyle = '#f2c65c';
-  ctx.beginPath(); ctx.arc(190, 86, 16, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f7dc92';
-  ctx.beginPath(); ctx.arc(190, 86, 11, 0, Math.PI * 2); ctx.fill();
 
-  // 능선
-  ctx.fillStyle = '#1d2f3f';
-  ctx.beginPath();
-  ctx.moveTo(0, 104); ctx.lineTo(36, 78); ctx.lineTo(70, 104);
-  ctx.lineTo(112, 72); ctx.lineTo(160, 104); ctx.lineTo(202, 82); ctx.lineTo(240, 104);
-  ctx.lineTo(240, 160); ctx.lineTo(0, 160); ctx.fill();
+  /* 하늘 — 해질녘 그라데이션 */
+  const sky = ctx.createLinearGradient(0, 0, 0, 116);
+  sky.addColorStop(0, '#141d2c');
+  sky.addColorStop(0.38, '#2a3a4e');
+  sky.addColorStop(0.66, '#5b5a66');
+  sky.addColorStop(0.86, '#a5734e');
+  sky.addColorStop(1, '#cf9458');
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, SCREEN_W, 118);
 
-  // 도로
-  ctx.fillStyle = '#333a46';
-  ctx.fillRect(0, 118, SCREEN_W, 42);
-  ctx.fillStyle = '#5d6574';
-  ctx.fillRect(0, 118, SCREEN_W, 2);
-  for (let i = -1; i < 9; i++) {
-    const x = ((i * 34) + (t * 64) % 34) - 20;
-    ctx.fillStyle = '#e8dfc0';
-    ctx.fillRect(x, 141, 14, 3);
+  /* 별 · 햇빛 */
+  for (let i = 0; i < 18; i++) {
+    const x = (i * 61 + 9) % SCREEN_W, y = (i * 23 + 5) % 52;
+    const a = 0.25 + 0.55 * Math.abs(Math.sin(t * 1.6 + i));
+    ctx.fillStyle = 'rgba(255,246,210,' + a.toFixed(2) + ')';
+    ctx.fillRect(x, y, 1, 1);
+  }
+  const sunX = 188, sunY = 92;
+  const glow = ctx.createRadialGradient(sunX, sunY, 3, sunX, sunY, 62);
+  glow.addColorStop(0, 'rgba(255,226,150,0.42)');
+  glow.addColorStop(0.45, 'rgba(255,196,120,0.16)');
+  glow.addColorStop(1, 'rgba(255,196,120,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(sunX - 64, sunY - 64, 128, 128);
+  ctx.fillStyle = '#f7d98a';
+  ctx.beginPath(); ctx.arc(sunX, sunY, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fdf0c0';
+  ctx.beginPath(); ctx.arc(sunX - 2, sunY - 2, 9, 0, Math.PI * 2); ctx.fill();
+
+  /* 구름 띠 */
+  for (let i = 0; i < 4; i++) {
+    const cx = ((i * 84 + t * (5 + i * 2)) % 320) - 60;
+    const cy = 26 + i * 13;
+    ctx.fillStyle = 'rgba(240,230,220,' + (0.10 + i * 0.04).toFixed(2) + ')';
+    ctx.fillRect(cx, cy + 3, 46 - i * 4, 3);
+    ctx.fillRect(cx + 8, cy, 26 - i * 3, 3);
+    ctx.fillRect(cx + 20, cy + 6, 18, 2);
   }
 
-  panel(20, 10, 200, 52, { fill: '#121821', line: '#e3b34a' });
-  txt('POCKET CAR', SCREEN_W / 2 + 1, 17, '#0a0e14', 'center', 21);
-  txt('POCKET CAR', SCREEN_W / 2, 16, '#f5d76e', 'center', 21);
-  txt('역대 자동차 도감 RPG', SCREEN_W / 2, 42, '#cfd8c8', 'center', 11);
+  /* 먼 능선 · 앞 능선 */
+  ctx.fillStyle = '#2b4152';
+  ctx.beginPath();
+  ctx.moveTo(0, 112); ctx.lineTo(28, 92); ctx.lineTo(58, 104); ctx.lineTo(96, 86);
+  ctx.lineTo(132, 103); ctx.lineTo(170, 88); ctx.lineTo(206, 102); ctx.lineTo(240, 94);
+  ctx.lineTo(240, 118); ctx.lineTo(0, 118); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1b2d3a';
+  ctx.beginPath();
+  ctx.moveTo(0, 118); ctx.lineTo(34, 100); ctx.lineTo(72, 112); ctx.lineTo(112, 98);
+  ctx.lineTo(156, 112); ctx.lineTo(200, 102); ctx.lineTo(240, 112);
+  ctx.lineTo(240, 122); ctx.lineTo(0, 122); ctx.closePath(); ctx.fill();
 
-  const cx = (t * 52) % 340 - 100;
+  /* 도로 — 원근 */
+  const road = (y0, y1, x0a, x0b, x1a, x1b, col) => {
+    ctx.fillStyle = col;
+    ctx.beginPath();
+    ctx.moveTo(x0a, y0); ctx.lineTo(x1a, y1); ctx.lineTo(x1b, y1); ctx.lineTo(x0b, y0);
+    ctx.closePath(); ctx.fill();
+  };
+  ctx.fillStyle = '#20262e';
+  ctx.fillRect(0, 118, SCREEN_W, SCREEN_H - 118);
+  road(118, 160, 74, 166, -40, 280, '#2f3a46');
+  /* 중앙 점선 */
+  for (let i = 0; i < 7; i++) {
+    const k = (i + ((t * 0.35) % 1)) / 7;
+    const y = 120 + k * k * 40;
+    const w = 2 + k * 9;
+    ctx.fillStyle = 'rgba(232,223,192,0.9)';
+    ctx.fillRect(120 - w / 2, y, w, 2 + k * 2);
+  }
+  /* 가장자리 선 */
+  ctx.strokeStyle = 'rgba(210,206,190,0.5)';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath(); ctx.moveTo(74, 118); ctx.lineTo(-40, 160); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(166, 118); ctx.lineTo(280, 160); ctx.stroke();
+  /* 가드레일 */
+  ctx.fillStyle = '#8f99a4';
+  ctx.fillRect(0, 116, SCREEN_W, 2);
+  ctx.fillStyle = '#5d6770';
+  for (let x = 4; x < SCREEN_W; x += 24) ctx.fillRect(x, 116, 2, 5);
+
+  /* 달리는 차 — 헤드라이트 빛무리 */
   const fleet = ['pony', 'pride', 'mustang', 'ae86', 'gt40', 'countach', 'gt3rs'];
-  drawCar(ctx, CARS_BY_ID[fleet[Math.floor(t / 4.5) % fleet.length]], cx, 104, CAR_PX, false);
+  const idx = Math.floor(t / 4.5) % fleet.length;
+  const cx = ((t * 52) % 360) - 110;
+  const beam = ctx.createLinearGradient(cx + 56, 0, cx + 150, 0);
+  beam.addColorStop(0, 'rgba(255,244,190,0.30)');
+  beam.addColorStop(1, 'rgba(255,244,190,0)');
+  ctx.fillStyle = beam;
+  ctx.beginPath();
+  ctx.moveTo(cx + 56, 132); ctx.lineTo(cx + 160, 120); ctx.lineTo(cx + 160, 150); ctx.lineTo(cx + 56, 144);
+  ctx.closePath(); ctx.fill();
+  drawCar(ctx, CARS_BY_ID[fleet[idx]], cx, 122, 2, false);
+
+  /* 타이틀 판 */
+  panel(18, 8, 204, 54, { fill: '#121821', line: '#e3b34a' });
+  txt('POCKET CAR', SCREEN_W / 2 + 1, 15, '#0a0e14', 'center', 21);
+  txt('POCKET CAR', SCREEN_W / 2, 14, '#f5d76e', 'center', 21);
+  ctx.fillStyle = 'rgba(245,215,110,0.35)';
+  ctx.fillRect(34, 38, 172, 1);
+  txt('역대 자동차 도감 RPG', SCREEN_W / 2, 41, '#d8dcc8', 'center', 10);
 
   if (G.loaded) {
     const b = G.meta.badges || 0;
-    panel(62, 120, 116, 34, { fill: '#121821', line: '#8a8f7a' });
+    panel(62, 116, 116, 34, { fill: '#121821', line: '#8a8f7a' });
     const opts = ['이어하기', '새로 시작'];
     for (let i = 0; i < 2; i++) {
-      const y = 124 + i * 13;
+      const y = 120 + i * 13;
       const sel = UI.title.cursor === i;
       if (sel) { ctx.fillStyle = 'rgba(245,215,110,0.20)'; ctx.fillRect(66, y - 1, 108, 12); }
       txt(opts[i], 120, y, sel ? '#f5d76e' : '#c8c4b4', 'center', 10);
     }
-    txt(`배지 ${b}/3 · 도감 ${dexCount()}/${DEX_TOTAL}`, 120, 145, '#8f9a7a', 'center', 8);
+    txt(`배지 ${b}/3 · 도감 ${dexCount()}/${DEX_TOTAL}`, 120, 142, '#8f9a7a', 'center', 8);
   } else {
     if (Math.sin(t * 3) > -0.3) {
-      panel(84, 126, 72, 18, { fill: '#121821', line: '#e3b34a' });
-      txt('PRESS  A', SCREEN_W / 2, 130, '#f5d76e', 'center', 11);
+      panel(84, 122, 72, 18, { fill: '#121821', line: '#e3b34a' });
+      txt('PRESS  A', SCREEN_W / 2, 126, '#f5d76e', 'center', 11);
     }
   }
 
+  /* 화면 테두리 · 비네트 */
   ctx.strokeStyle = '#0c1218';
   ctx.lineWidth = 2;
   ctx.strokeRect(1, 1, SCREEN_W - 2, SCREEN_H - 2);
+  const vig = ctx.createRadialGradient(120, 80, 60, 120, 80, 180);
+  vig.addColorStop(0, 'rgba(0,0,0,0)');
+  vig.addColorStop(1, 'rgba(0,0,0,0.35)');
+  ctx.fillStyle = vig;
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 }
 
 function titleInput(act) {
