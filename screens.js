@@ -231,55 +231,58 @@ function drawStarter() {
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   ctx.fillStyle = '#3e4f58';
   ctx.fillRect(0, 0, SCREEN_W, 16);
+  ctx.fillStyle = '#4d616a';
+  ctx.fillRect(0, 15, SCREEN_W, 1);
   txt('차박사의 연구소', 8, 3, '#dfe6d8', 'left', 9);
-  for (let y = 104; y < SCREEN_H; y += 20) {
+  /* 바닥 타일 */
+  for (let y = 94; y < SCREEN_H; y += 20) {
     for (let x = 0; x < SCREEN_W; x += 20) {
       ctx.fillStyle = ((x / 20 + y / 20) % 2 === 0) ? '#54686f' : '#4b5f66';
       ctx.fillRect(x, y, 20, 20);
     }
   }
-  // 벽면 차트
+  /* 벽면 차트 · 선반 */
   ctx.fillStyle = '#e6dfc8';
-  ctx.fillRect(150, 20, 84, 22);
-  ctx.fillStyle = '#b8453a'; ctx.fillRect(150, 20, 84, 2);
+  ctx.fillRect(150, 17, 84, 18);
+  ctx.fillStyle = '#b8453a'; ctx.fillRect(150, 17, 84, 2);
   ctx.fillStyle = '#9a9a86';
-  for (let i = 0; i < 3; i++) ctx.fillRect(155, 25 + i * 5, 64, 2);
-  ctx.fillStyle = '#6a8a5a';
-  ctx.fillRect(155, 25, 28, 2);
-  // 선반
+  for (let i = 0; i < 3; i++) ctx.fillRect(155, 21 + i * 4, 64, 1);
+  ctx.fillStyle = '#6a8a5a'; ctx.fillRect(155, 21, 28, 1);
   ctx.fillStyle = '#8a7a5a';
-  ctx.fillRect(150, 46, 84, 3);
+  ctx.fillRect(150, 38, 84, 2);
 
-  drawBigPerson(3, 12, 'doc', 1.5);
+  drawBigPerson(2, 19, 'doc', 1);
 
   for (let i = 0; i < 3; i++) {
     const m = CARS_BY_ID[STARTERS[i]];
-    const cx = 4 + i * 76;
+    const cx = 30 + i * 70;
     const sel = UI.starter.cursor === i;
     if (sel) {
-      ctx.fillStyle = 'rgba(245,215,110,0.16)';
-      ctx.fillRect(cx, 54, 72, 52);
+      ctx.fillStyle = 'rgba(245,215,110,0.14)';
+      ctx.fillRect(cx, 38, 68, 56);
       ctx.strokeStyle = '#f5d76e';
       ctx.lineWidth = 1;
-      ctx.strokeRect(cx + 0.5, 54.5, 71, 51);
+      ctx.strokeRect(cx + 0.5, 38.5, 67, 55);
     }
-    drawCar(ctx, m, cx + 2, 56, 2, false);
-    fitTxt(m.name, cx + 36, 98, 68, sel ? '#ffe9a8' : '#dbe2dc', 9);
+    fitTxt(m.name, cx + 34, 41, 66, sel ? '#ffe9a8' : '#dbe2dc', 9);
     ctx.fillStyle = TYPES[m.type].color;
-    ctx.fillRect(cx + 22, 107, 28, 3);
+    ctx.fillRect(cx + 20, 52, 28, 2);
+    drawCar(ctx, m, cx + 2, 55, 2, false);
   }
 
-  panel(4, 108, 232, 48);
+  panel(4, 96, 232, 60);
   const m = CARS_BY_ID[STARTERS[UI.starter.cursor]];
   if (UI.starter.confirm) {
-    txt(`차박사: ${m.name}, 이 녀석이겠나?`, 12, 113, C.ink, 'left', 10);
-    txt('A 시작  ·  B 취소', 12, 126, '#6a6270', 'left', 9);
-    txt(`${m.maker} ${m.year} · ${TYPES[m.type].name}`, 12, 138, '#6d3a8a', 'left', 8);
+    txt(`차박사: ${m.name}, 이 녀석이겠나?`, 12, 101, C.ink, 'left', 10);
+    txt('A 시작  ·  B 취소', 12, 116, '#6a6270', 'left', 9);
+    txt(`${m.maker} ${m.year} · ${TYPES[m.type].name}`, 12, 132, '#6d3a8a', 'left', 8);
+    const g = m.grade;
+    gradeBadge(g, 196, 130, 8);
   } else {
-    txt('차박사: 좋은 차는 좋은 주인을 만나야 하지.', 12, 112, C.ink, 'left', 10);
-    txt('세 대 중 한 대를 골라 평생의 파트너로 삼게.', 12, 124, C.ink, 'left', 10);
-    txt(`${m.name} · ${TYPES[m.type].name} · ${m.grade}급 · Lv.6`, 12, 137, '#6d3a8a', 'left', 8);
-    if (Math.sin(G.t * 4) > 0) txt('◀ ▶', 228, 137, '#c8433a', 'right', 8);
+    txt('차박사: 좋은 차는 좋은 주인을 만나야 하지.', 12, 101, C.ink, 'left', 10);
+    txt('세 대 중 한 대를 골라 평생의 파트너로 삼게.', 12, 114, C.ink, 'left', 10);
+    txt(`${m.name} · ${TYPES[m.type].name} · ${m.grade}급 · Lv.6`, 12, 132, '#6d3a8a', 'left', 8);
+    if (Math.sin(G.t * 4) > 0) txt('◀ ▶', 228, 132, '#c8433a', 'right', 8);
   }
 }
 
