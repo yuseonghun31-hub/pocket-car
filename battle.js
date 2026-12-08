@@ -974,7 +974,7 @@ const BG_PAL = {
     line: '#e9e4d6', kerb: '#c0392b', stand: true,
   },
   champion: {
-    sky1: '#3b4884', sky2: '#e8a878', sun: '#ffd9a0', far: '#6f5f92', farD: '#544573',
+    sky1: '#2f3a78', sky2: '#f2ac70', sun: '#ffe1a8', far: '#7a6698', farD: '#5a4a7c',
     grass: '#5f8a52', grass2: '#4b7243', road: '#4a4f5d', roadD: '#3c414d', roadFar: '#5e6473',
     line: '#f2e6b8', kerb: '#c0392b', stand: true, dusk: true,
   },
@@ -990,7 +990,7 @@ const BG_PAL = {
   },
   offroad: {
     sky1: '#e2bc80', sky2: '#f6e6c2', sun: '#fff2cc', far: '#c8a468', farD: '#a8864f',
-    grass: '#ab8b58', grass2: '#9a7c4c', road: '#a3854f', roadD: '#8f7444', roadFar: '#b8996a',
+    grass: '#b69661', grass2: '#a4854f', road: '#8a6d3f', roadD: '#785c33', roadFar: '#a2854f',
     line: null, kerb: null, stand: false, dirt: true,
   },
 };
@@ -1094,15 +1094,13 @@ function bgStands(pal) {
     ctx.fillStyle = '#fff7cc';
     ctx.fillRect(x - 3, 2, 9, 2);
   });
-  /* 스코어보드 */
+  /* 원경 간판 (적 차량과 겹치지 않게 왼쪽에) */
   ctx.fillStyle = '#22262f';
-  ctx.fillRect(150, 8, 40, 18);
+  ctx.fillRect(66, 26, 30, 12);
   ctx.fillStyle = '#f0e0a0';
-  ctx.fillRect(152, 10, 36, 2);
-  ctx.fillStyle = '#e05a4a'; ctx.fillRect(154, 14, 13, 6);
-  ctx.fillStyle = '#8ae6ff'; ctx.fillRect(173, 14, 11, 6);
-  ctx.fillStyle = '#8a9098';
-  ctx.fillRect(150, 25, 2, 4); ctx.fillRect(188, 25, 2, 4);
+  ctx.fillRect(68, 28, 26, 1);
+  ctx.fillStyle = '#e05a4a'; ctx.fillRect(69, 31, 9, 5);
+  ctx.fillStyle = '#8ae6ff'; ctx.fillRect(82, 31, 8, 5);
 }
 
 function bgHills(pal) {
