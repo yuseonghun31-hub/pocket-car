@@ -746,17 +746,17 @@ function drawBag() {
 
   const list = bagList();
   list.forEach((it, i) => {
-    const y = 20 + i * 16;
+    const y = 19 + i * 18;
     const sel = UI.bag.cursor === i;
     if (sel) {
       ctx.fillStyle = 'rgba(245,215,110,0.16)';
-      ctx.fillRect(2, y - 1, 236, 16);
+      ctx.fillRect(2, y - 2, 236, 17);
       ctx.fillStyle = '#c99a2e';
-      ctx.fillRect(2, y - 1, 2, 16);
+      ctx.fillRect(2, y - 2, 2, 17);
     }
     txt(it.n, 12, y, sel ? '#ffe9a8' : '#dcd8c8', 'left', 9);
-    txt(it.d, 12, y + 8, '#8f9a96', 'left', 7);
-    txt('×' + it.c, 232, y + 1, it.c > 0 ? '#e8f0e8' : '#5a6266', 'right', 9);
+    txt(it.d, 92, y + 1, '#8f9a96', 'left', 7);
+    txt('×' + it.c, 232, y, it.c > 0 ? '#e8f0e8' : '#5a6266', 'right', 9);
   });
 
   panel(4, 124, 232, 32);
