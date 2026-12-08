@@ -132,7 +132,7 @@ function newGame() {
   G.party = [];
   G.storage = [];
   G.dex = { seen: {}, caught: {} };
-  G.bag = { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } };
+  G.bag = { credits: 500, keys: { basic: 8, turbo: 0, master: 0 }, items: { booster: 4, tune: 0, fuel: 0 } };
   G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, title: '', difficulty: G.meta.difficulty || 'normal' };
   G.story = {};
   G.flags = {};

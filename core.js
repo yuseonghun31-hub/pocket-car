@@ -17,7 +17,7 @@ const G = {
   party: [],
   storage: [],
   dex: { seen: {}, caught: {} },
-  bag: { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } },
+  bag: { credits: 500, keys: { basic: 8, turbo: 0, master: 0 }, items: { booster: 4, tune: 0, fuel: 0 } },
   meta: { sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {}, difficulty: 'normal' },
   story: {},
   flags: {},
@@ -182,11 +182,11 @@ function maxHpOf(model, lv) { return Math.floor(model.stats.hp * 2 * lv / 100) +
 
 /* ---------------- 난이도 ----------------
    meta.difficulty: easy / normal / hard (기본 normal, 언제든 변경 가능)
-   easy  : 적 공격력 ×0.85 · 아군 획득 EXP ×1.25
+   easy  : 적 공격력 ×0.75 · 아군 획득 EXP ×1.45
    hard  : 적 스탯 ×1.15 · 상금 ×1.3 · 관장·보스 AI가 최선수 위주로 선택
 */
 const DIFFS = {
-  easy: { key: 'easy', name: '쉬움', enemyAtk: 0.85, expGain: 1.25, prize: 1.0, enemyBoost: 1.0, aiSkill: 0.42 },
+  easy: { key: 'easy', name: '쉬움', enemyAtk: 0.75, expGain: 1.45, prize: 1.0, enemyBoost: 1.0, aiSkill: 0.42 },
   normal: { key: 'normal', name: '보통', enemyAtk: 1.0, expGain: 1.0, prize: 1.0, enemyBoost: 1.0, aiSkill: 0.7 },
   hard: { key: 'hard', name: '어려움', enemyAtk: 1.0, expGain: 1.0, prize: 1.3, enemyBoost: 1.15, aiSkill: 0.94 },
 };
@@ -233,6 +233,14 @@ function expNeed(lv, grade) { return Math.max(1, Math.floor(expBase(lv) * gradeE
 function expYield(model) {
   return Math.max(1, Math.floor(carPower(model) / 8));
 }
+/* 초반 성장 가속 계수 — Lv.16 미만에서 획득 경험치를 올려 2~3판마다 레벨업이 되게 한다 */
+function earlyExpMult(lv) {
+  const v = lv || 1;
+  if (v >= 16) return 1;
+  return clamp(1 + (16 - v) * 0.08, 1, 2.2);
+}
+/* 파티 대기 차량 경험치 분배율(학습장치) — 출전 차가 얻은 경험치의 35%, 최소 3 */
+const PARTY_EXP_SHARE = 0.35;
 
 function healParty() {
   G.party.forEach(c => { c.hp = maxHpOf(modelOf(c), c.lv); c.hpMax = maxHpOf(modelOf(c), c.lv); });

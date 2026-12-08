@@ -1,5 +1,5 @@
 /* =========================================================
-   POCKET CAR — battle.js  (v5: 대사창 초상화 · 배기 불꽃)
+   POCKET CAR — battle.js  (v7: 초반 경험치 가속 · 파티 경험치 분배)
    턴제 배틀 · 타격 연출(돌진·점멸·화면흔들림·파티클·데미지팝업) · 포획
    ========================================================= */
 
@@ -431,7 +431,7 @@ function calcDamage(atkCar, defCar, move, sA, sD, atkSide) {
   const crit = Math.random() < 1 / 16;
   if (crit) dmg *= 1.5;
   dmg *= rnd(0.86, 1);
-  if (atkSide === 'e' && diffCfg().enemyAtk !== 1) dmg *= diffCfg().enemyAtk;   /* 쉬움: 적 공격력 0.85 */
+  if (atkSide === 'e' && diffCfg().enemyAtk !== 1) dmg *= diffCfg().enemyAtk;   /* 쉬움: 적 공격력 0.75 */
   return { dmg: Math.max(1, Math.floor(dmg)), tm, crit };
 }
 
@@ -715,6 +715,8 @@ function catchChance(kind) {
   let c = mOf(e).catch * hpF * mult;
   const lvAdj = clamp(1 + (P().lv - e.lv) * 0.03, 0.6, 1.3);
   c *= lvAdj;
+  /* 초반 파티 모으기 보정 — Lv.13부터는 없음 (최대 1.2배) */
+  if (P().lv < 13) c *= clamp(1 + (13 - P().lv) * 0.025, 1, 1.2);
   return clamp(c, 0.02, 0.95);
 }
 
@@ -791,8 +793,9 @@ function addCaught(car) {
 
 /* ---------------- 경험치 지급 ----------------
    • 기절한 매 적 차량마다 지급 (트레이너전은 1.3배)
-   • 레벨 차이 보정: 상대가 높으면 추가, 낮으면 감소
-   • 난이도 '쉬움'은 획득 EXP ×1.25
+   • 레벨 차이 보정: 상대가 높으면 추가, 낮으면 완만하게 감소(-2레벨까지 0.93)
+   • 초반(Lv.16 미만) 가속: 2~3판마다 레벨업이 되도록 획득량 상향
+   • 난이도 '쉬움'은 획득 EXP ×1.45
 */
 function expGainFor(car, opts) {
   opts = opts || {};
@@ -802,15 +805,51 @@ function expGainFor(car, opts) {
   let e = expBase(lv) * f * yieldF;
   if (opts.bonus) e *= opts.bonus;
   const diff = lv - P().lv;
-  e *= clamp(1 + diff * 0.05, 0.45, 1.6);
+  e *= diff >= 0
+    ? clamp(1 + diff * 0.05, 1, 1.6)
+    : clamp(1 + diff * 0.035, 0.55, 1);     /* 약한 상대를 잡아도 급감하지 않게(완만) */
+  e *= earlyExpMult(P().lv);
   e *= diffCfg().expGain;
   return Math.max(5, Math.floor(e));
+}
+
+/* 경험치 적립 · 레벨업 처리 (연출은 호출한 쪽에서) — 레벨업한 레벨 목록을 돌려준다 */
+function addExpTo(car, exp) {
+  const ups = [];
+  car.exp = (car.exp || 0) + exp;
+  while (car.exp >= expNeed(car.lv, gradeOf(mOf(car))) && car.lv < 60) {
+    car.exp -= expNeed(car.lv, gradeOf(mOf(car)));
+    car.lv++;
+    const oldMax = car.hpMax;
+    car.hpMax = maxHpOf(mOf(car), car.lv);
+    car.hp = Math.min(car.hpMax, car.hp + (car.hpMax - oldMax));
+    ups.push(car.lv);
+  }
+  return ups;
+}
+
+/* 파티 대기 차량(기절하지 않은 hp>0)도 경험치 35%를 나누어 받는다 — 학습장치 */
+function* partyShareGen(base) {
+  const others = G.party.filter(c => c !== P() && c.hp > 0);
+  if (!others.length || !(base > 0)) return;
+  const share = Math.max(3, Math.floor(base * PARTY_EXP_SHARE));
+  const ups = [];
+  for (const c of others) {
+    if (addExpTo(c, share).length) ups.push(`${nm(c)} Lv.${c.lv}`);
+  }
+  savePart('party');
+  yield msg('파티의 다른 차들도 경험치를 나누어 얻었다!', null, 720);
+  if (ups.length) {
+    Snd.play('levelup');
+    yield msg(`${ups.join(' · ')} 레벨업!`, null, 900);
+  }
 }
 
 function* winAfterCatchGen() {
   const exp = expGainFor(E());
   yield msg(`${eun(nm(P()))} ${exp}의 경험치를 얻었다!`, null, 780);
   yield* gainExpGen(P(), exp);
+  yield* partyShareGen(exp);
 }
 
 /* ---------------- 기절 · 승패 ---------------- */
@@ -824,6 +863,7 @@ function* enemyFaintGen() {
   /* 매 적 차량마다 경험치 */
   yield msg(`${eun(nm(P()))} ${exp}의 경험치를 얻었다!`, null, 760);
   yield* gainExpGen(P(), exp);
+  yield* partyShareGen(exp);
 
   const money = B.isWild ? Math.round(E().lv * 9 * diffCfg().prize) : 0;
 
@@ -878,17 +918,12 @@ function* enemyFaintGen() {
 }
 
 function* gainExpGen(car, exp) {
-  car.exp = (car.exp || 0) + exp;
-  while (car.exp >= expNeed(car.lv, gradeOf(mOf(car))) && car.lv < 60) {
-    car.exp -= expNeed(car.lv, gradeOf(mOf(car)));
-    car.lv++;
-    const oldMax = car.hpMax;
-    car.hpMax = maxHpOf(mOf(car), car.lv);
-    car.hp = Math.min(car.hpMax, car.hp + (car.hpMax - oldMax));
-    B.shown.p = car.hp;
-    B.trail.p = car.hp;
+  const ups = addExpTo(car, exp);
+  B.shown.p = car.hp;
+  B.trail.p = car.hp;
+  for (const lv of ups) {
     Snd.play('levelup');
-    yield msg(`${eun(nm(car))} 레벨 ${car.lv}${josa(String(car.lv), ['이', '가'])} 되었다!`, null, 1000);
+    yield msg(`${eun(nm(car))} 레벨 ${lv}${josa(String(lv), ['이', '가'])} 되었다!`, null, 1000);
     yield fx('buff', { side: 'p' });
     yield wait(200);
   }
