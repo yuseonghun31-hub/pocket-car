@@ -549,7 +549,6 @@ function gradeBadge(g, x, y, size) {
   txt(g, x + w / 2, y + 1, info.ink, 'center', px);
   return w;
 }
-function gradeBadgeW(size) { return (size || 7) + 4; }
 function wrapLines(s, maxW, size) {
   setFont(size || 11);
   const out = [];
