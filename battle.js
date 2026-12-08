@@ -112,7 +112,7 @@ function beginBattle(opts) {
   B.fx = []; B.popups = []; B.hpPulse = { p: 0, e: 0 };
   B.thr = null;
   B.caught = false; B.escaped = false; B.over = false;
-  B.msg = []; B.msgName = null; B.msgHold = 0;
+  B.msg = []; B.msgName = null; B.msgPortrait = null; B.msgExpr = 'normal'; B.msgHold = 0;
   B.cmd = null; B.menu = 'action'; B.cursor = 0; B.waitA = false;
   B.introT = 0; B.playerIn = 0.5; B.enemyIn = 0.5;
   B.after = opts.after || null;
@@ -133,7 +133,8 @@ function bNext(val) {
   while (!r.done && guard++ < 600) {
     const c = r.value;
     if (c.t === 'msg') {
-      B.msg = wrapLines(c.text, 206, 11);
+      B.msgPortrait = (typeof portraitKindFor === 'function') ? portraitKindFor(c.name) : null;
+      B.msg = wrapLines(c.text, B.msgPortrait ? 170 : 206, 11);
       B.msgName = c.name || null;
       B.waitA = true;
       B.cmd = c;
@@ -1257,8 +1258,14 @@ function drawBattlePanel() {
         txt(B.msgName, 17, y - 11, '#6d3a8a', 'left', 10);
       }
       const lines = B.msg.slice(0, 3);
-      const top = y + Math.max(6, Math.round((h - lines.length * 14) / 2) + 1);
-      lines.forEach((ln, i) => txt(ln, 12, top + i * 14, C.ink, 'left', 11));
+      const hasP = !!B.msgPortrait;
+      if (hasP) {
+        panel(8, y + 6, 38, 38, { fill: '#f7f2e2', line: '#3b3746' });
+        drawPortrait(B.msgPortrait, B.msgExpr || 'normal', 11, y + 9, 1);
+      }
+      const txc = hasP ? 50 : 12;
+      const top = y + Math.max(5, Math.round((h - lines.length * 14) / 2) + 1);
+      lines.forEach((ln, i) => txt(ln, txc, top + i * 14, C.ink, 'left', 11));
       if (B.cmd && B.cmd.t === 'msg' && Math.sin(G.t * 7) > 0) {
         ctx.fillStyle = '#c8433a';
         ctx.fillRect(222, y + h - 10, 5, 1);
