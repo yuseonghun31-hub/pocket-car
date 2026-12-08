@@ -58,6 +58,32 @@ function pGrass(F, tx, ty) {
   if (m < 0.1) { F(4, 16, 4, 2, 'rgba(112,88,54,0.14)'); }
 }
 
+/* 야생 자동차 출현 수풀(,) — 일반 풀밭/흙과 한눈에 구분되는 진한 풀숲 */
+function pTallGrass(F, tx, ty, dirt) {
+  if (dirt) pDirt(F, tx, ty); else pGrass(F, tx, ty);
+  const v = thash(tx, ty, 31);
+  const base = dirt ? '#586628' : '#3a6e26';
+  const mid  = dirt ? '#748735' : '#4f8c33';
+  const hi   = dirt ? '#97ab48' : '#77b849';
+  const sh   = dirt ? '#3c461a' : '#264d18';
+  F(0, 0, 20, 20, dirt ? 'rgba(60,70,26,0.28)' : 'rgba(38,77,24,0.24)');
+
+  /* 빽빽한 키 큰 풀포기 4덩어리 */
+  const clump = (cx, cy) => {
+    F(cx - 3, cy + 2, 7, 2, sh);
+    F(cx - 3, cy,     7, 2, base);
+    F(cx - 2, cy - 2, 5, 2, mid);
+    F(cx - 1, cy - 3, 2, 2, hi);
+    F(cx + 1, cy - 2, 2, 2, hi);
+    F(cx - 3, cy - 1, 1, 2, mid);
+    F(cx + 3, cy - 1, 1, 2, mid);
+  };
+  clump(5 + ((v * 2) | 0), 6);
+  clump(14 - ((v * 2) | 0), 7);
+  clump(6, 15);
+  clump(14, 15 - ((v * 2) | 0));
+}
+
 function pDirt(F, tx, ty) {
   const v = thash(tx, ty, 11);
   const m = thash(tx, ty, 12);
@@ -471,8 +497,13 @@ function drawTile(g, ch, px, py, kind, tx, ty, grid) {
     if (nb.dn === 'w') { F(0, 17, 20, 3, '#4d7a35'); }
   };
 
-  if (ch === '.' || ch === ',') {
+  if (ch === '.') {
     if (dirt) pDirt(F, tx, ty); else pGrass(F, tx, ty);
+    lip();
+    return;
+  }
+  if (ch === ',') {
+    pTallGrass(F, tx, ty, dirt);
     lip();
     return;
   }
