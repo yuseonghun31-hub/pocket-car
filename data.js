@@ -1,6 +1,6 @@
 /* =========================================================
    POCKET CAR — data.js
-   역대 자동차 도감 RPG · 11개 제조사 34종
+   역대 자동차 도감 RPG · 14개 제조사 37종 (전설의 카 3종 포함)
    ========================================================= */
 
 const TYPES = {
@@ -11,6 +11,13 @@ const TYPES = {
   ev:      { name: '전동', short: '전동', color: '#2f9ad6', dark: '#123c53', icon: '⚡' },
 };
 const TYPE_ORDER = ['classic', 'sport', 'offroad', 'muscle', 'ev'];
+
+/* 가방 아이템 표시 이름 */
+const ITEM_INFO = {
+  booster: { n: '부스터', d: 'HP 30 회복' },
+  tune: { n: '풀튠 키트', d: 'HP 전체 회복' },
+  fuel: { n: '고급 연료', d: 'HP 전체 회복 · 숨은 아이템' },
+};
 /* 상성 고리: 스포츠→머슬→오프로드→클래식→전동→스포츠 */
 const TYPE_BEATS = { sport: 'muscle', muscle: 'offroad', offroad: 'classic', classic: 'ev', ev: 'sport' };
 
@@ -55,6 +62,22 @@ const MOVES = {
   e3: { n: '배터리 방전',    t: 'ev', p: 86, a: 85 },
   e4: { n: '오버클럭',       t: 'ev', p: 0,  a: 100, e: 'atk+' },
   e5: { n: '리젠 브레이크',  t: 'ev', p: 52, a: 100 },
+
+  /* ----- 전설의 카 전용 기술 ----- */
+  f40a: { n: '트윈터보 스풀',  t: 'classic', p: 58,  a: 100 },
+  f40b: { n: '진홍의 강림',    t: 'classic', p: 96,  a: 88 },
+  f40c: { n: '단조 크랭크 정비', t: 'classic', p: 0, a: 100, e: 'heal' },
+  f40d: { n: '경량 차체 강화',  t: 'classic', p: 0,  a: 100, e: 'def+' },
+
+  mclA: { n: '센트럴 시트 대시', t: 'sport', p: 62, a: 100 },
+  mclB: { n: '골드 히트 실드',  t: 'sport', p: 94, a: 88 },
+  mclC: { n: 'V12 리미터 해제', t: 'sport', p: 0,  a: 100, e: 'atk+' },
+  mclD: { n: '에어로 브레이크', t: 'sport', p: 0,  a: 100, e: 'def+' },
+
+  chiA: { n: '쿼드 터보 차지',  t: 'sport', p: 66, a: 100 },
+  chiB: { n: 'C라인 슬립스트림', t: 'sport', p: 102, a: 84 },
+  chiC: { n: 'W16 오버부스트',  t: 'sport', p: 0,  a: 100, e: 'atk+' },
+  chiD: { n: '카본 모노코크',   t: 'sport', p: 0,  a: 100, e: 'def+' },
 };
 
 /* ---------------- 자동차 34종 ----------------
@@ -278,11 +301,41 @@ const CARS = [
     spec: { power: '707마력', accel: '0-100 3.5초', weight: '2,415kg' },
     desc: 'SUV 몸에 헬캣의 6.2 슈퍼차저를 이식한 괴물. 2.4톤이 3.5초에 100km/h를 찍는다.',
     sp: { sh: 'box', b: '#b01324', a: '#1b1b1b', g: '#1a1e22', ride: 1, lamp: 'rect', wing: 0 } },
+
+  /* ---------- 전설의 카 3종 ----------
+     일반 풀숲에는 나오지 않는다. 맵의 숨은 특정 위치(legendSpots)에 심볼로 서 있고,
+     말을 걸면 전용 연출과 함께 배틀이 시작된다. Lv는 고정.
+  */
+  { id: 'f40', name: 'F40', maker: '페라리', year: 1987, type: 'classic', catch: 0.07,
+    legend: true, lv: 24,
+    stats: { hp: 68, atk: 92, def: 66, spd: 84 }, moves: ['f40a', 'f40b', 'f40c', 'f40d'],
+    spec: { power: '478마력', accel: '0-100 4.1초', weight: '1,369kg' },
+    desc: '엔초 페라리의 마지막 작품이자 창립 40주년 기념 모델. 튜브프레임에 Kevlar 차체, 등 뒤로 솟은 거대한 리어윙이 전설의 이름값을 한다.',
+    lore: ['국도 풀숲, 아무도 다니지 않는 길 끝에서 진홍색 차체가 숨을 쉬고 있다.', '큰 리어윙이 바람을 가르자 풀숲이 한꺼번에 조용해졌다.'],
+    sp: { sh: 'f40', b: '#c1121f', a: '#1b1b1b', g: '#1d0f12', wing: 2, lamp: 'popup', ride: 0, lg: 'f40' } },
+
+  { id: 'mclarenf1', name: '맥라렌 F1', maker: '맥라렌', year: 1992, type: 'sport', catch: 0.06,
+    legend: true, lv: 28,
+    stats: { hp: 72, atk: 96, def: 68, spd: 94 }, moves: ['mclA', 'mclB', 'mclC', 'mclD'],
+    spec: { power: '627마력', accel: '0-100 3.2초', weight: '1,138kg' },
+    desc: '운전석이 한가운데 있는 3인승 슈퍼카. BMW V12와 금박 엔진룸, 386km/h의 최고속도로 20년 넘게 왕좌를 지켰다.',
+    lore: ['서킷의 숨은 피트 구역, 먼지 쌓인 차고 문이 스스로 열렸다.', '오렌지색 차체와 은색 하부가 어둠 속에서 천천히 드러난다.'] ,
+    sp: { sh: 'mcl', b: '#e2762e', a: '#cfd3d6', g: '#20262c', wing: 1, lamp: 'rect', ride: 0, lg: 'mcl' } },
+
+  { id: 'chiron', name: '부가티 시론', maker: '부가티', year: 2016, type: 'sport', catch: 0.05,
+    legend: true, lv: 32,
+    stats: { hp: 80, atk: 106, def: 80, spd: 96 }, moves: ['chiA', 'chiB', 'chiC', 'chiD'],
+    spec: { power: '1,500마력', accel: '0-100 2.4초', weight: '1,995kg' },
+    desc: '8.0 W16 쿼드 터보 1,500마력. 투톤 블루 차체를 가로지르는 C라인 하나로 하이퍼카의 기준을 다시 그렸다.',
+    lore: ['험로 깊은 곳, 바위 그늘에서 엔진음이 낮게 울린다.', '투톤 블루 차체의 C라인이 번뜩이자 흙먼지가 양옆으로 갈라졌다.'] ,
+    sp: { sh: 'chi', b: '#1d4f9c', a: '#0d1b2e', g: '#141c28', wing: 1, lamp: 'rect', ride: 0, lg: 'chi' } },
 ];
 
 const CARS_BY_ID = {};
 CARS.forEach((c, i) => { c.no = i + 1; CARS_BY_ID[c.id] = c; });
 const DEX_TOTAL = CARS.length;
+const LEGEND_IDS = CARS.filter(c => c.legend).map(c => c.id);
+const LEGEND_COUNT = LEGEND_IDS.length;
 
 /* ---------------- 트레이너 & 스토리 전투 ----------------
    badge: 획득 배지 키 / boss: 긴장 BGM / again: 재대결 대사

@@ -132,6 +132,43 @@ function sceneBattle(tid, done) {
   });
 }
 
+/* ---------------- 전설의 카 조우 ---------------- */
+function runLegend(id) {
+  const car = CARS_BY_ID[id];
+  if (!car || !car.legend) return;
+  if (G.story['legend_' + id]) return;
+  if (G.dialog || G.scene || (typeof B !== 'undefined' && B.on)) return;
+  if (!partyAlive()) {
+    say(['지금은 싸울 자동차가 없다.', '정비소에서 파티를 회복하고 다시 오자.'], { name: '차박사' });
+    return;
+  }
+  G.scene = { id: 'legend' };
+  BGM.stop();
+  Snd.play('encounter');
+  flash('#ffe9a8', 0.45);
+  shakeScreen(0.5, 4);
+  const lines = ['주변 소리가 뚝 끊겼다. 풀숲이 숨을 죽인다.']
+    .concat(car.lore || [])
+    .concat([`전설의 ${car.name} — Lv.${car.lv}`, '지금 말을 걸면 배틀이 시작된다. 차키를 준비했는지 확인하자.']);
+  say(lines, {
+    name: '???',
+    onDone: () => {
+      startLegendBattle(id, (res) => {
+        G.scene = null;
+        if (res === 'catch') {
+          toast(`전설의 ${car.name} 획득! 도감 [전설] 등록`, 3.0);
+        } else if (res === 'run') {
+          say(['전설의 카는 다시 잠들었다.', '차키를 넉넉히 챙겨 다시 찾아오자.'], { name: '차박사' });
+        } else if (res === 'lose') {
+          toast('전설의 카는 아직 쓰러지지 않았다.', 2.4);
+        } else {
+          toast('전설은 쓰러져도 사라지지 않는다. 다시 도전하자.', 2.4);
+        }
+      });
+    },
+  });
+}
+
 const SCENES = {
   /* ---------- 도입: 차박사의 연구소 ---------- */
   intro() {

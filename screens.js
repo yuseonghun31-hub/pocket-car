@@ -132,7 +132,7 @@ function newGame() {
   G.party = [];
   G.storage = [];
   G.dex = { seen: {}, caught: {} };
-  G.bag = { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0 } };
+  G.bag = { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } };
   G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {} };
   G.story = {};
   G.flags = {};
@@ -584,7 +584,7 @@ function drawDex() {
   txt('차 도감', 8, 4, '#f0e8d0', 'left', 10);
   txt(`${dexCount()}/${DEX_TOTAL}`, 232, 4, '#e0c67a', 'right', 10);
 
-  const ROWS = 7;
+  const ROWS = 6;
   const cur = UI.dex.cursor;
   let scroll = UI.dex.scroll;
   if (cur < scroll) scroll = cur;
@@ -607,9 +607,15 @@ function drawDex() {
     txt(String(m.no).padStart(3, '0'), 6, y + 4, st ? '#c8c0a0' : '#59626a', 'left', 8);
     if (st === 2) {
       carIcon(m, 30, y + 2);
-      fitTxt(m.name, 66, y + 4, 108, sel ? '#ffe9a8' : '#e8e4d4', 10, 'left');
+      const nameW = Math.min(96, measure(m.name, 10));
+      fitTxt(m.name, 66, y + 4, 96, sel ? '#ffe9a8' : '#e8e4d4', 10, 'left');
       ctx.fillStyle = TYPES[m.type].color;
       ctx.fillRect(176, y + 4, 3, 11);
+      if (m.legend) {
+        ctx.fillStyle = '#c99a2e';
+        ctx.fillRect(66 + Math.min(96, Math.round(nameW)) + 3, y + 4, 19, 9);
+        txt('전설', 66 + Math.min(96, Math.round(nameW)) + 12.5, y + 4, '#fff6d0', 'center', 7);
+      }
       txt('●', 228, y + 5, '#5fc85f', 'right', 8);
     } else if (st === 1) {
       ctx.fillStyle = '#1e282c';
@@ -630,6 +636,8 @@ function carIcon(m, x, y) {
 }
 
 function habitatOf(id) {
+  const car = CARS_BY_ID[id];
+  if (car && car.legend) return '숨은 장소 (전설)';
   for (const mid of Object.keys(MAPS)) {
     const m = MAPS[mid];
     if (m.enc && m.enc.some(e => e.id === id)) return m.name;
@@ -646,6 +654,12 @@ function drawDexDetail() {
   ctx.fillRect(0, 0, SCREEN_W, 18);
   txt(`No.${String(m.no).padStart(3, '0')}`, 8, 4, '#e0c67a', 'left', 10);
   txt(st ? m.name : '???', 58, 4, '#f0e8d0', 'left', 10);
+  if (st && m.legend) {
+    const w = Math.min(96, measure(m.name, 10));
+    ctx.fillStyle = '#c99a2e';
+    ctx.fillRect(58 + Math.round(w) + 4, 4, 20, 9);
+    txt('전설', 58 + Math.round(w) + 14, 4, '#fff6d0', 'center', 7);
+  }
   txt('B 닫기', 232, 4, '#8d86a0', 'right', 8);
 
   if (st === 0) {
@@ -718,6 +732,7 @@ function bagList() {
   out.push({ k: 'master', n: '마스터 키', c: G.bag.keys.master, d: '포획 ×14' });
   out.push({ k: 'booster', n: '부스터', c: G.bag.items.booster, d: 'HP 30 회복' });
   out.push({ k: 'tune', n: '풀튠 키트', c: G.bag.items.tune, d: 'HP 전체 회복' });
+  out.push({ k: 'fuel', n: '고급 연료', c: G.bag.items.fuel, d: 'HP 전체 회복 · 숨은 아이템' });
   return out;
 }
 
@@ -731,22 +746,22 @@ function drawBag() {
 
   const list = bagList();
   list.forEach((it, i) => {
-    const y = 21 + i * 20;
+    const y = 20 + i * 16;
     const sel = UI.bag.cursor === i;
     if (sel) {
       ctx.fillStyle = 'rgba(245,215,110,0.16)';
-      ctx.fillRect(2, y - 1, 236, 19);
+      ctx.fillRect(2, y - 1, 236, 16);
       ctx.fillStyle = '#c99a2e';
-      ctx.fillRect(2, y - 1, 2, 19);
+      ctx.fillRect(2, y - 1, 2, 16);
     }
-    txt(it.n, 12, y + 1, sel ? '#ffe9a8' : '#dcd8c8', 'left', 10);
-    txt(it.d, 12, y + 11, '#8f9a96', 'left', 7);
-    txt('×' + it.c, 232, y + 4, it.c > 0 ? '#e8f0e8' : '#5a6266', 'right', 9);
+    txt(it.n, 12, y, sel ? '#ffe9a8' : '#dcd8c8', 'left', 9);
+    txt(it.d, 12, y + 8, '#8f9a96', 'left', 7);
+    txt('×' + it.c, 232, y + 1, it.c > 0 ? '#e8f0e8' : '#5a6266', 'right', 9);
   });
 
   panel(4, 124, 232, 32);
   const it = list[UI.bag.cursor];
-  const usable = it && (it.k === 'booster' || it.k === 'tune');
+  const usable = it && (it.k === 'booster' || it.k === 'tune' || it.k === 'fuel');
   txt(usable ? 'A 사용 (HP가 줄어든 자동차에게)' : '차키는 배틀에서 던져 쓴다', 12, 130, C.ink, 'left', 9);
   txt('B 닫기', 12, 143, '#6a6270', 'left', 8);
   txt(`보유 ${it ? it.c : 0}개`, 232, 130, '#7a7086', 'right', 8);
@@ -759,7 +774,7 @@ function bagInput(act) {
   else if (act === 'b') { Snd.play('cancel'); G.mode = 'MENU'; }
   else if (act === 'a') {
     const it = list[UI.bag.cursor];
-    if (it.k === 'booster' || it.k === 'tune') {
+    if (it.k === 'booster' || it.k === 'tune' || it.k === 'fuel') {
       if (it.c <= 0) { Snd.play('bump'); toast('없는 아이템이다'); return; }
       const target = G.party.find(c => c.hp < c.hpMax);
       if (!target) { Snd.play('bump'); toast('HP가 가득 찬 자동차뿐이다'); return; }
@@ -837,7 +852,8 @@ const CREDITS = [
   '',
   '',
   '차량 도감',
-  '11개 제조사 · 34종',
+  '14개 제조사 · 37종',
+  '전설의 카 3종',
   '',
   '',
   '무대',

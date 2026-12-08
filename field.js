@@ -43,6 +43,9 @@ function walkable(x, y) {
   const t = tileAt(map, x, y);
   if (SOLID_TILES.includes(t)) return false;
   if (npcAt(map, x, y)) return false;
+  /* 배경 소품 중 큰 구조물 · 전설의 카 심볼은 통행을 막는다 */
+  if (typeof decoSolidAt === 'function' && decoSolidAt(map, x, y)) return false;
+  if (typeof legendSpotAt === 'function' && legendSpotAt(map, x, y)) return false;
   return true;
 }
 
@@ -326,6 +329,9 @@ function drawField() {
   ctx.translate(-Math.round(G.cam.x), -Math.round(G.cam.y));
   ctx.drawImage(mc, 0, 0);
 
+  /* 배경 소품 (플레이어 뒤) */
+  if (typeof drawDecoLayer === 'function') drawDecoLayer('low');
+
   // 물가 반짝임
   const x0 = Math.floor(G.cam.x / T), x1 = Math.ceil((G.cam.x + SCREEN_W) / T);
   const y0 = Math.floor(G.cam.y / T), y1 = Math.ceil((G.cam.y + SCREEN_H) / T);
@@ -339,6 +345,15 @@ function drawField() {
       }
     }
   }
+
+  // 숨은 포인트 · 이스터에그 표식 · 전설의 카 심볼
+  (map.secrets || []).forEach(s => {
+    if (!G.story['secret_' + s.id]) drawSecretSparkle(s.x * T, s.y * T);
+  });
+  (map.eggs || []).forEach(e => drawEggMarker(e.x * T, e.y * T));
+  (map.legendSpots || []).forEach(s => {
+    if (!G.story['legend_' + s.id]) drawLegendSymbol(s.x * T, s.y * T, s.id);
+  });
 
   // NPC
   (map.npcs || []).filter(npcVisible).forEach(n => {
@@ -366,6 +381,9 @@ function drawField() {
   const pp = playerPixel();
   const frame = Math.floor((p.anim || 0)) % 4;
   drawPerson(pp.x - 2, pp.y - 10, p.dir, frame, 'player');
+
+  /* 배경 소품 (플레이어 앞 · 게이트/배너 등) */
+  if (typeof drawDecoLayer === 'function') drawDecoLayer('top');
 
   // 먼지
   for (const d of dust) {
@@ -569,6 +587,19 @@ function interact() {
   const here = map.triggers && map.triggers[G.player.x + ',' + G.player.y];
   if (here && (here.act === 'heal' || here.act === 'shop')) { handleTrigger(here); return; }
   const f = facingTile();
+
+  /* 전설의 카 · 숨은 포인트 · 이스터에그 (바라보거나 발밑에 있으면) */
+  const lg = legendSpotAt(map, f.x, f.y) || legendSpotAt(map, G.player.x, G.player.y);
+  if (lg) { runLegend(lg.id); return; }
+  const sec = secretSpotAt(map, f.x, f.y) || secretSpotAt(map, G.player.x, G.player.y);
+  if (sec) { claimSecret(sec); return; }
+  const egg = eggSpotAt(map, f.x, f.y) || eggSpotAt(map, G.player.x, G.player.y);
+  if (egg) {
+    Snd.play('select');
+    say(egg.lines, { name: egg.name || '조사' });
+    return;
+  }
+
   const npc = npcAt(map, f.x, f.y);
   if (npc) {
     npc.dir = opposite(G.player.dir);
@@ -584,6 +615,34 @@ function interact() {
   if (trg) { handleTrigger(trg); return; }
   const t = tileAt(map, f.x, f.y);
   if (t === 'S') { Snd.play('bump'); return; }
+}
+
+/* ---------------- 숨은 아이템 획득 ---------------- */
+function claimSecret(s) {
+  if (!s || G.story['secret_' + s.id]) return;
+  G.story['secret_' + s.id] = true;
+  saveStory();
+  savePart('meta');
+  const r = s.reward || {};
+  const lines = (s.lines || []).slice();
+  let got = '';
+  if (r.k === 'key') {
+    const n = r.n || 1;
+    G.bag.keys[r.id] = (G.bag.keys[r.id] || 0) + n;
+    got = `${(typeof KEY_INFO !== 'undefined' && KEY_INFO[r.id]) ? KEY_INFO[r.id].n : '차키'} ${n}개를 얻었다!`;
+  } else if (r.k === 'item') {
+    const n = r.n || 1;
+    G.bag.items[r.id] = (G.bag.items[r.id] || 0) + n;
+    got = `${(ITEM_INFO[r.id] || {}).n || '아이템'} ${n}개를 얻었다!`;
+  } else if (r.k === 'credit') {
+    G.bag.credits += (r.n || 0);
+    got = `${r.n} 크레딧을 얻었다!`;
+  }
+  if (got) lines.push(got);
+  savePart('bag');
+  updateHUD();
+  Snd.play(r.k === 'credit' ? 'money' : 'catch');
+  say(lines, { name: s.name || '숨은 물건' });
 }
 
 function opposite(d) {
@@ -603,9 +662,10 @@ function handleTrigger(trg) {
     const caught = dexCount();
     const lines = [`차박사: 어서 오게. 도감은 ${caught}/${DEX_TOTAL} 채웠군.`];
     if (caught >= DEX_TOTAL) lines.push('차박사: 전부 모았다고?! 자네는 진짜 차신이야!');
-    else if (caught >= 20) lines.push('차박사: 훌륭하군! 슈퍼카들만 남았어.');
+    else if (caught >= 20) lines.push('차박사: 훌륭하군! 이제 슈퍼카와 전설만 남았어.');
     else lines.push('차박사: 풀숲과 서킷, 험로를 오가며 차키를 던져 보게.');
     lines.push('차박사: 상성은 스포츠→머슬→오프로드→클래식→전동→스포츠 순환이라네.');
+    if (caught < DEX_TOTAL) lines.push('차박사: 그리고… 각 지역 깊은 곳에 전설의 카 세 대가 잠들어 있다네. 마스터 키를 아껴 두게.');
     const obj = objective();
     if (obj) lines.push(`차박사: 지금 할 일은 말이지, ${obj.text}`);
     say(lines, { name: '차박사' });

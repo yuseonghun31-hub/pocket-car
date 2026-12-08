@@ -17,7 +17,7 @@ const G = {
   party: [],
   storage: [],
   dex: { seen: {}, caught: {} },
-  bag: { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0 } },
+  bag: { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0, fuel: 0 } },
   meta: { sound: true, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {} },
   story: {},
   flags: {},
@@ -131,7 +131,7 @@ function loadGame() {
     G.bag = {
       credits: typeof bag.credits === 'number' ? bag.credits : 500,
       keys: Object.assign({ basic: 0, turbo: 0, master: 0 }, bag.keys || {}),
-      items: Object.assign({ booster: 0, tune: 0 }, bag.items || {}),
+      items: Object.assign({ booster: 0, tune: 0, fuel: 0 }, bag.items || {}),
     };
   }
   if (meta && typeof meta === 'object') {
@@ -611,6 +611,13 @@ const SHAPE_PROFILES = {
            cab: [7,24], glass: [5,9] },
   antique: { rows: [[2,12,18],[3,11,19],[4,11,19],[5,11,20],[6,11,20],[7,11,21],[8,11,22],[9,9,24],[10,6,27],[11,4,28],[12,4,28],[13,4,28],[14,4,28],[15,5,27]],
            cab: [10,22], glass: [3,7] },
+  /* ---- 전설의 카 전용 실루엣 ---- */
+  f40: { rows: [[6,12,19],[7,10,21],[8,9,23],[9,7,25],[10,5,28],[11,3,30],[12,3,31],[13,3,31],[14,3,31],[15,4,30]],
+           cab: [10,22], glass: [7,9] },
+  mcl: { rows: [[7,11,20],[8,10,22],[9,9,24],[10,7,27],[11,5,29],[12,3,31],[13,3,31],[14,3,31],[15,4,30]],
+           cab: [10,21], glass: [7,9] },
+  chi: { rows: [[6,11,20],[7,9,22],[8,7,24],[9,5,27],[10,4,29],[11,3,31],[12,3,31],[13,3,31],[14,3,31],[15,4,30]],
+           cab: [10,22], glass: [7,9] },
 };
 
 function drawCarPixels(g, model, px, flip) {
@@ -703,7 +710,7 @@ function drawCarPixels(g, model, px, flip) {
   wheel(RWX, WO, WR);
   wheel(FWX, WO, WR);
 
-  const deckY = { sedan: 10, hatch: 10, muscle: 10, rally: 10, classic: 10, box: 9, wedge: 11, roadster: 11, truck: 10, antique: 10 }[sp.sh] || 10;
+  const deckY = { sedan: 10, hatch: 10, muscle: 10, rally: 10, classic: 10, box: 9, wedge: 11, roadster: 11, truck: 10, antique: 10, f40: 10, mcl: 11, chi: 10 }[sp.sh] || 10;
   if (sp.wing) {
     const wy = deckY - 2 - sp.wing;
     P(bx0 - 1, wy, 8, 1, acc);
@@ -718,6 +725,42 @@ function drawCarPixels(g, model, px, flip) {
   }
   if (sp.lamp === 'popup') { P(bx1 - 5, 9, 4, 1, trim); P(bx1 - 4, 10, 2, 1, lamp); }
   if (sp.gull) P(bx0, 10, 2, 1, '#e8e8e8');
+
+  /* ---------------- 전설의 카 고유 장식 ---------------- */
+  if (sp.lg === 'f40') {
+    /* 사이드 에어 덕트 + 앞 스플리터 + 2단 리어윙 */
+    P(bx0 + 2, 11, 4, 2, '#15171b');
+    P(bx0 + 2, 11, 4, 1, '#3c424b');
+    P(bx0 + 6, 12, 1, 1, '#15171b');
+    P(bx1 - 4, 15, 5, 1, '#15171b');
+    P(bx1 - 5, 14, 1, 1, '#2a2d31');
+    P(bx0 + 1, deckY - 4, 1, 4, dark);
+    P(bx0 + 5, deckY - 4, 1, 4, dark);
+    P(bx0, deckY - 6, 9, 1, acc);
+    P(bx0, deckY - 5, 9, 1, shade(acc, -0.35));
+    /* 앞 범퍼 그릴 */
+    P(bx1 - 6, 13, 4, 1, darker);
+  }
+  if (sp.lg === 'mcl') {
+    /* 은색 하부 + 중앙 운전석 루프 스쿱 + 엔진룸 그릴 */
+    rows.filter(r => r[0] >= 14).forEach(r => P(r[1] + 1, r[0], r[2] - r[1] - 1, 1, acc));
+    P(bx0 + 3, 13, bx1 - bx0 - 6, 1, shade(acc, -0.22));
+    const mid = Math.round((bx0 + bx1) / 2);
+    P(mid - 1, 7, 2, 4, '#2a2d31');
+    P(mid - 1, 7, 1, 3, '#4a4f57');
+    P(bx0 + 2, 10, 3, 1, '#e9c45c');
+    P(bx0 + 1, 9, 1, 1, '#e9c45c');
+  }
+  if (sp.lg === 'chi') {
+    /* C라인 + 투톤 하부 */
+    rows.filter(r => r[0] >= 14).forEach(r => P(r[1] + 1, r[0], r[2] - r[1] - 1, 1, acc));
+    P(bx1 - 7, 9, 1, 1, '#e8eef6');
+    P(bx1 - 8, 10, 1, 2, '#e8eef6');
+    P(bx1 - 8, 12, 1, 1, '#9fb4cc');
+    P(bx1 - 7, 13, 1, 1, '#e8eef6');
+    P(bx1 - 6, 13, 4, 1, '#9fb4cc');
+    P(bx0 + 1, 13, 4, 1, '#9fb4cc');
+  }
 }
 
 /* ---------------- 픽셀 스프라이트: 인물 (24x30 · F1 레이싱 슈트) ---------------- */

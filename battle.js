@@ -43,6 +43,7 @@ const B = {
   after: null,
   result: null,
   bg: 'route',
+  legend: false,
 };
 
 function P() { return G.party[B.pIdx]; }
@@ -81,10 +82,20 @@ function startTrainerBattle(tid, npc, after) {
   Snd.play('encounter');
 }
 
+function startLegendBattle(id, after) {
+  const m = CARS_BY_ID[id];
+  if (!m || !m.legend) return;
+  const car = newCar(id, m.lv || 24);
+  flash('#ffe9a8', 0.5);
+  beginBattle({ wild: car, legend: true, after });
+  Snd.play('encounter');
+}
+
 function beginBattle(opts) {
   B.on = true;
   B.isWild = !!opts.wild;
   B.wild = opts.wild || null;
+  B.legend = !!opts.legend;
   B.trainer = opts.trainer || null;
   B.trainerId = opts.trainerId || null;
   B.trainerNpc = opts.npc || null;
@@ -228,6 +239,15 @@ function applyFx(name, d) {
   }
   if (name === 'send') { B.playerIn = 0.55; }
   if (name === 'enemySend') { B.enemyIn = 0.55; }
+  if (name === 'legendIn') {
+    burst('star', 188, 40, 18, { color: '#ffe28a', spd1: 130, dur1: 0.95, lift: 22, grav: -22 });
+    burst('spark', 188, 46, 20, { color: '#fff6c8', spd1: 170, size: 2 });
+    pushParticle({ kind: 'ring', x: 188, y: 44, t: 0, dur: 0.85, size: 48, color: '#ffe28a', grav: 0 });
+    pushParticle({ kind: 'ring', x: 188, y: 44, t: 0, dur: 1.1, size: 30, color: '#ffffff', grav: 0 });
+    B.shake = { t: 0, dur: 0.55, mag: 4 };
+    B.anim.eFlash = 0.22;
+    Snd.play('badge');
+  }
   if (name === 'thr') { B.thr = { t: 0, dur: 0.5, mode: 'fly', shake: 0 }; }
   if (name === 'shake') { if (B.thr) { B.thr.mode = 'shake'; B.thr.shake = (B.thr.shake || 0) + 1; B.shake = { t: 0, dur: 0.18, mag: 2 }; } }
   if (name === 'caught') {
@@ -376,6 +396,7 @@ function itemChoices() {
   const out = [];
   if (G.bag.items.booster > 0) out.push({ id: 'booster' });
   if (G.bag.items.tune > 0) out.push({ id: 'tune' });
+  if (G.bag.items.fuel > 0) out.push({ id: 'fuel' });
   return out;
 }
 
@@ -494,7 +515,17 @@ function* battleSeq() {
   yield fx('enemySend');
   yield wait(240);
 
-  if (B.isWild) {
+  if (B.legend) {
+    yield fx('legendIn');
+    yield wait(280);
+    const kind = (MAPS[G.mapId] || {}).kind;
+    const hush = kind === 'offroad' ? '…공기가 무거워진다. 흙먼지마저 멈추었다.'
+      : (kind === 'circuit' || kind === 'champion') ? '…공기가 무거워진다. 관중석이 일제히 조용해졌다.'
+      : '…공기가 무거워진다. 풀숲의 벌레 소리도 멈추었다.';
+    yield msg(hush, null, 900);
+    yield msg(`전설의 ${iGa(mn.name)} 모습을 드러냈다!`);
+    yield msg(`Lv.${ea.lv} · 도감 [전설] 등록`, null, 900);
+  } else if (B.isWild) {
     yield msg(`앗! 야생 ${iGa(mn.name)} 튀어나왔다!`);
   } else {
     for (const line of (B.trainer.intro || [])) yield msg(line, B.trainer.name);
@@ -540,7 +571,7 @@ function* battleSeq() {
         if (ok) {
           Snd.play('escape');
           B.result = 'run';
-          yield msg('무사히 도망쳤다!');
+          yield msg(B.legend ? '전설의 카는 모습을 감추었다… 다시 찾아오자.' : '무사히 도망쳤다!');
           B.escaped = true;
           return;
         }
@@ -593,7 +624,7 @@ function* itemGen(id) {
   const car = P();
   const item = id === 'booster'
     ? { name: '부스터', heal: 30 }
-    : { name: '풀튠 키트', heal: 999 };
+    : (id === 'fuel' ? { name: '고급 연료', heal: 999 } : { name: '풀튠 키트', heal: 999 });
   if (G.bag.items[id] <= 0) { yield msg('그 아이템이 없다!', null, 700); return false; }
   if (car.hp >= statsOf(car).max) { yield msg('HP가 이미 가득하다!', null, 700); return false; }
   G.bag.items[id]--;
@@ -660,6 +691,14 @@ function* catchGen(kind) {
     const where = addCaught(car);
     dexCatch(car.id);
     yield msg(`잡았다! ${eul(nm(car))} 얻었다!`);
+    if (B.legend) {
+      G.story['legend_' + car.id] = true;
+      saveStory();
+      savePart('meta');
+      Snd.play('badge');
+      yield msg('전설의 카가 주인을 인정했다! 도감에 [전설]로 기록됐다.');
+      toast('전설의 카 획득!', 2.8);
+    }
     if (where === 'storage') yield msg('파티가 가득 차서 차고에 보관했다.', null, 900);
     savePart('party'); savePart('storage'); savePart('dex');
     updateHUD();
@@ -685,6 +724,7 @@ function* winAfterCatchGen() {
 /* ---------------- 기절 · 승패 ---------------- */
 function* enemyFaintGen() {
   yield* faintCheckGen('e');
+  if (B.legend) yield msg('전설의 카는 쓰러지지 않았다. 언젠가 다시 모습을 드러낼 것이다.', null, 1000);
   BGM.stop();
   Snd.play('victory');
   const exp = Math.floor(expYield(mOf(E())) * E().lv / 2.5) + 4;
@@ -948,6 +988,23 @@ function drawBattle() {
   ctx.translate(sh.x, sh.y);
   battleBg();
 
+  /* 전설의 카 — 황금빛 무대 */
+  if (B.legend) {
+    const t = G.t;
+    const gr = ctx.createRadialGradient(188, 46, 6, 188, 46, 96);
+    gr.addColorStop(0, 'rgba(255,236,170,0.42)');
+    gr.addColorStop(1, 'rgba(255,236,170,0)');
+    ctx.fillStyle = gr;
+    ctx.fillRect(0, 0, SCREEN_W, 110);
+    for (let i = 0; i < 16; i++) {
+      const a = t * 0.9 + i * 0.39;
+      const x = 188 + Math.cos(a) * (30 + (i % 4) * 14);
+      const y = 46 + Math.sin(a * 1.3) * (14 + (i % 3) * 8);
+      ctx.fillStyle = `rgba(255,246,200,${0.25 + 0.5 * Math.abs(Math.sin(t * 3 + i))})`;
+      ctx.fillRect(Math.round(x), Math.round(y), 2, 2);
+    }
+  }
+
   const bobE = Math.sin(G.t * 2.4) * 1.2;
   const bobP = Math.sin(G.t * 2.4 + 1) * 1.2;
 
@@ -1127,7 +1184,14 @@ function drawEnemyBox(x, y, car) {
   panel(x, y, 112, 32);
   ctx.fillStyle = TYPES[m.type].color;
   ctx.fillRect(x + 4, y + 4, 3, 24);
-  fitTxt(m.name, x + 12, y + 4, 60, C.ink, 10, 'left');
+  fitTxt(m.name, x + 12, y + 4, 44, C.ink, 10, 'left');
+  if (m.legend) {
+    const nmW = Math.min(44, Math.round(measure(m.name, 10)));
+    const tx = x + 14 + nmW;
+    ctx.fillStyle = '#c99a2e';
+    ctx.fillRect(tx, y + 4, 16, 8);
+    txt('전설', tx + 8, y + 4, '#fff6d0', 'center', 7);
+  }
   txt('Lv.' + car.lv, x + 104, y + 4, '#7a5f2a', 'right', 9);
   txt('HP', x + 12, y + 19, '#57506a', 'left', 8);
   const st = statsOf(car);
