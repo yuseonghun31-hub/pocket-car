@@ -1,0 +1,1209 @@
+/* =========================================================
+   POCKET CAR — screens.js
+   타이틀 · 스타팅 · 메뉴 · 목표 · 도감 · 가방 · 상점 · 엔딩 · 입력 · 루프
+   ========================================================= */
+
+const UI = {
+  title: { cursor: 0 },
+  starter: { cursor: 1, confirm: false },
+  menu: { cursor: 0 },
+  party: { cursor: 0, mode: 'list', sub: 0 },
+  dex: { cursor: 0, scroll: 0, mode: 'list' },
+  bag: { cursor: 0 },
+  shop: { cursor: 0 },
+  quest: { cursor: 0 },
+  end: null,
+  toast: null,
+};
+
+const MENU_ITEMS = ['파티', '도감', '가방', '목표', '저장', '닫기'];
+const SHOP_ITEMS = [
+  { id: 'basic', name: '일반 차키', price: 200, desc: '포획률 ×1.0' },
+  { id: 'turbo', name: '터보 키', price: 800, desc: '포획률 ×1.75' },
+  { id: 'master', name: '마스터 키', price: 2500, desc: '포획률 ×14' },
+  { id: 'booster', name: '부스터', price: 300, desc: 'HP 30 회복' },
+  { id: 'tune', name: '풀튠 키트', price: 900, desc: 'HP 전체 회복' },
+];
+
+function toast(text, dur) { UI.toast = { text, t: dur || 1.8 }; }
+
+function updateHUD() {
+  const loc = document.getElementById('sbLoc');
+  const keys = document.getElementById('sbKeys');
+  const dex = document.getElementById('sbDex');
+  const chapter = document.getElementById('sbCh');
+  const fieldMode = ['FIELD', 'MENU', 'SHOP', 'DEX', 'PARTY', 'BAG', 'BATTLE', 'QUEST', 'ENDING'].includes(G.mode);
+  if (loc) loc.textContent = fieldMode && MAPS[G.mapId] ? MAPS[G.mapId].name : 'POCKET CAR';
+  if (keys) keys.textContent = '🔑 ' + (G.bag.keys.basic + G.bag.keys.turbo + G.bag.keys.master);
+  if (dex) dex.textContent = `도감 ${dexCount()}/${DEX_TOTAL}`;
+  if (chapter) {
+    const o = objective();
+    chapter.textContent = o ? `CH.${o.chapter}` : 'CLEAR';
+    chapter.style.display = fieldMode ? '' : 'none';
+  }
+  const snd = document.getElementById('sbSnd');
+  if (snd) {
+    snd.textContent = G.meta.sound ? '♪' : '✕';
+    snd.classList.toggle('off', !G.meta.sound);
+  }
+}
+
+/* =========================================================
+   타이틀
+   ========================================================= */
+function drawTitle() {
+  const t = G.t;
+  const bands = ['#1b2836', '#26384a', '#3d5162', '#7d6a60', '#b98356'];
+  bands.forEach((c, i) => { ctx.fillStyle = c; ctx.fillRect(0, i * 20, SCREEN_W, 20); });
+  ctx.fillStyle = '#f2c65c';
+  ctx.beginPath(); ctx.arc(190, 86, 16, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f7dc92';
+  ctx.beginPath(); ctx.arc(190, 86, 11, 0, Math.PI * 2); ctx.fill();
+
+  // 능선
+  ctx.fillStyle = '#1d2f3f';
+  ctx.beginPath();
+  ctx.moveTo(0, 104); ctx.lineTo(36, 78); ctx.lineTo(70, 104);
+  ctx.lineTo(112, 72); ctx.lineTo(160, 104); ctx.lineTo(202, 82); ctx.lineTo(240, 104);
+  ctx.lineTo(240, 160); ctx.lineTo(0, 160); ctx.fill();
+
+  // 도로
+  ctx.fillStyle = '#333a46';
+  ctx.fillRect(0, 118, SCREEN_W, 42);
+  ctx.fillStyle = '#5d6574';
+  ctx.fillRect(0, 118, SCREEN_W, 2);
+  for (let i = -1; i < 9; i++) {
+    const x = ((i * 34) + (t * 64) % 34) - 20;
+    ctx.fillStyle = '#e8dfc0';
+    ctx.fillRect(x, 141, 14, 3);
+  }
+
+  panel(20, 10, 200, 52, { fill: '#121821', line: '#e3b34a' });
+  txt('POCKET CAR', SCREEN_W / 2 + 1, 17, '#0a0e14', 'center', 21);
+  txt('POCKET CAR', SCREEN_W / 2, 16, '#f5d76e', 'center', 21);
+  txt('역대 자동차 도감 RPG', SCREEN_W / 2, 42, '#cfd8c8', 'center', 11);
+
+  const cx = (t * 52) % 340 - 100;
+  const fleet = ['pony', 'pride', 'mustang', 'ae86', 'gt40', 'countach', 'gt3rs'];
+  drawCar(ctx, CARS_BY_ID[fleet[Math.floor(t / 4.5) % fleet.length]], cx, 104, CAR_PX, false);
+
+  if (G.loaded) {
+    const b = G.meta.badges || 0;
+    panel(62, 120, 116, 34, { fill: '#121821', line: '#8a8f7a' });
+    const opts = ['이어하기', '새로 시작'];
+    for (let i = 0; i < 2; i++) {
+      const y = 124 + i * 13;
+      const sel = UI.title.cursor === i;
+      if (sel) { ctx.fillStyle = 'rgba(245,215,110,0.20)'; ctx.fillRect(66, y - 1, 108, 12); }
+      txt(opts[i], 120, y, sel ? '#f5d76e' : '#c8c4b4', 'center', 10);
+    }
+    txt(`배지 ${b}/3 · 도감 ${dexCount()}/${DEX_TOTAL}`, 120, 145, '#8f9a7a', 'center', 8);
+  } else {
+    if (Math.sin(t * 3) > -0.3) {
+      panel(84, 126, 72, 18, { fill: '#121821', line: '#e3b34a' });
+      txt('PRESS  A', SCREEN_W / 2, 130, '#f5d76e', 'center', 11);
+    }
+  }
+
+  ctx.strokeStyle = '#0c1218';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(1, 1, SCREEN_W - 2, SCREEN_H - 2);
+}
+
+function titleInput(act) {
+  if (act === 'up' || act === 'down') {
+    if (G.loaded) { UI.title.cursor = (UI.title.cursor + 1) % 2; Snd.play('cursor'); }
+  } else if (act === 'a' || act === 'start') {
+    Snd.play('select');
+    Snd.resume();
+    if (G.loaded && UI.title.cursor === 0) {
+      BGM.start('field');
+      G.mode = 'FIELD';
+      snapCamera();
+      updateHUD();
+      if (!G.party.length) newGame();
+    } else {
+      newGame();
+    }
+  }
+}
+
+function newGame() {
+  G.party = [];
+  G.storage = [];
+  G.dex = { seen: {}, caught: {} };
+  G.bag = { credits: 500, keys: { basic: 5, turbo: 0, master: 0 }, items: { booster: 2, tune: 0 } };
+  G.meta = { sound: G.meta.sound, started: false, badges: 0, champion: false, starter: null, steps: 0, story: {} };
+  G.story = {};
+  G.flags = {};
+  G.mapId = 'town';
+  G.player = { x: 6, y: 6, dir: 'down', moving: null, step: 0 };
+  G.mode = 'STARTER';
+  UI.starter = { cursor: 1, confirm: false };
+  snapCamera();
+  Snd.play('select');
+  runScene('intro');
+}
+
+/* =========================================================
+   스타팅 선택
+   ========================================================= */
+const STARTERS = ['pony', 'mustang', 'ae86'];
+
+function drawStarter() {
+  ctx.fillStyle = '#33424a';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#3e4f58';
+  ctx.fillRect(0, 0, SCREEN_W, 16);
+  txt('차박사의 연구소', 8, 3, '#dfe6d8', 'left', 9);
+  for (let y = 104; y < SCREEN_H; y += 20) {
+    for (let x = 0; x < SCREEN_W; x += 20) {
+      ctx.fillStyle = ((x / 20 + y / 20) % 2 === 0) ? '#54686f' : '#4b5f66';
+      ctx.fillRect(x, y, 20, 20);
+    }
+  }
+  // 벽면 차트
+  ctx.fillStyle = '#e6dfc8';
+  ctx.fillRect(150, 20, 84, 22);
+  ctx.fillStyle = '#b8453a'; ctx.fillRect(150, 20, 84, 2);
+  ctx.fillStyle = '#9a9a86';
+  for (let i = 0; i < 3; i++) ctx.fillRect(155, 25 + i * 5, 64, 2);
+  ctx.fillStyle = '#6a8a5a';
+  ctx.fillRect(155, 25, 28, 2);
+  // 선반
+  ctx.fillStyle = '#8a7a5a';
+  ctx.fillRect(150, 46, 84, 3);
+
+  drawBigPerson(3, 12, 'doc', 1.5);
+
+  for (let i = 0; i < 3; i++) {
+    const m = CARS_BY_ID[STARTERS[i]];
+    const cx = 4 + i * 76;
+    const sel = UI.starter.cursor === i;
+    if (sel) {
+      ctx.fillStyle = 'rgba(245,215,110,0.16)';
+      ctx.fillRect(cx, 54, 72, 52);
+      ctx.strokeStyle = '#f5d76e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(cx + 0.5, 54.5, 71, 51);
+    }
+    drawCar(ctx, m, cx + 2, 56, 2, false);
+    fitTxt(m.name, cx + 36, 98, 68, sel ? '#ffe9a8' : '#dbe2dc', 9);
+    ctx.fillStyle = TYPES[m.type].color;
+    ctx.fillRect(cx + 22, 107, 28, 3);
+  }
+
+  panel(4, 108, 232, 48);
+  const m = CARS_BY_ID[STARTERS[UI.starter.cursor]];
+  if (UI.starter.confirm) {
+    txt(`차박사: ${m.name}, 이 녀석이겠나?`, 12, 113, C.ink, 'left', 10);
+    txt('A 시작  ·  B 취소', 12, 126, '#6a6270', 'left', 9);
+    txt(`${m.maker} ${m.year} · ${TYPES[m.type].name}`, 12, 138, '#6d3a8a', 'left', 8);
+  } else {
+    txt('차박사: 좋은 차는 좋은 주인을 만나야 하지.', 12, 112, C.ink, 'left', 10);
+    txt('세 대 중 한 대를 골라 평생의 파트너로 삼게.', 12, 124, C.ink, 'left', 10);
+    txt(`${m.name} · ${TYPES[m.type].name} · Lv.6`, 12, 137, '#6d3a8a', 'left', 8);
+    if (Math.sin(G.t * 4) > 0) txt('◀ ▶', 228, 137, '#c8433a', 'right', 8);
+  }
+}
+
+function starterInput(act) {
+  if (act === 'left') { UI.starter.cursor = (UI.starter.cursor + 2) % 3; UI.starter.confirm = false; Snd.play('cursor'); }
+  else if (act === 'right') { UI.starter.cursor = (UI.starter.cursor + 1) % 3; UI.starter.confirm = false; Snd.play('cursor'); }
+  else if (act === 'a') {
+    if (!UI.starter.confirm) { UI.starter.confirm = true; Snd.play('select'); return; }
+    pickStarter(STARTERS[UI.starter.cursor]);
+  } else if (act === 'b') {
+    if (UI.starter.confirm) { UI.starter.confirm = false; Snd.play('cancel'); }
+  }
+}
+
+function pickStarter(id) {
+  const car = newCar(id, 6);
+  G.party = [car];
+  G.meta.starter = id;
+  G.meta.started = true;
+  dexCatch(id);
+  saveAll();
+  updateHUD();
+  G.mode = 'FIELD';
+  G.mapId = 'town';
+  const sp = MAPS.town.spawn;
+  G.player = { x: sp.x, y: sp.y, dir: 'down', moving: null, step: 0 };
+  snapCamera();
+  BGM.start('field');
+  Snd.play('catch');
+  G.scene = { id: 'starter' };
+  say([
+    `차박사: ${eul(mOf(car).name)} 받게!`,
+    '차박사: 야생 자동차는 차키로 잡을 수 있다네. HP를 깎을수록 잘 잡히지.',
+    '차박사: 방향키로 걷고, A로 말을 걸고, B로 메뉴를 열 수 있다네.',
+    '차박사: 동쪽 국도로 나가 보게. 정비소와 상점은 마을 안에 있네.',
+  ], {
+    name: '차박사',
+    onDone: () => { G.scene = null; runScene('rival1'); },
+  });
+}
+
+/* =========================================================
+   메뉴
+   ========================================================= */
+function openMenu() {
+  if (G.dialog || G.scene || G.mode !== 'FIELD' || G.player.moving) return;
+  Snd.play('select');
+  G.mode = 'MENU';
+  UI.menu.cursor = 0;
+}
+
+function drawMenu() {
+  drawField();
+  ctx.fillStyle = 'rgba(10,12,10,0.55)';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  panel(52, 6, 136, 148);
+  txt('메뉴', 68, 11, '#6d3a8a', 'left', 11);
+  ctx.fillStyle = '#c9c2ae';
+  ctx.fillRect(60, 25, 120, 1);
+  MENU_ITEMS.forEach((it, i) => {
+    const y = 32 + i * 16;
+    const sel = UI.menu.cursor === i;
+    if (sel) {
+      ctx.fillStyle = '#e8e0c8';
+      ctx.fillRect(60, y - 2, 120, 15);
+      ctx.fillStyle = '#c8433a';
+      ctx.fillRect(60, y - 2, 2, 15);
+    }
+    txt(it, 72, y, sel ? '#20202a' : '#575062');
+  });
+  const o = objective();
+  txt(chapterTitle(), 60, 128, '#6d3a8a', 'left', 8);
+  wrapLines(o ? o.text : '', 120, 8).slice(0, 2).forEach((ln, i) => {
+    txt(ln, 60, 138 + i * 9, '#6a6270', 'left', 8);
+  });
+}
+
+function menuInput(act) {
+  if (act === 'up') { UI.menu.cursor = (UI.menu.cursor + MENU_ITEMS.length - 1) % MENU_ITEMS.length; Snd.play('cursor'); }
+  else if (act === 'down') { UI.menu.cursor = (UI.menu.cursor + 1) % MENU_ITEMS.length; Snd.play('cursor'); }
+  else if (act === 'b') { Snd.play('cancel'); G.mode = 'FIELD'; }
+  else if (act === 'a') {
+    Snd.play('select');
+    const it = MENU_ITEMS[UI.menu.cursor];
+    if (it === '파티') openParty();
+    else if (it === '도감') openDex();
+    else if (it === '가방') openBag();
+    else if (it === '목표') openQuest();
+    else if (it === '저장') doSave();
+    else G.mode = 'FIELD';
+  }
+}
+
+function doSave() {
+  saveAll();
+  Snd.play('save');
+  toast('저장했다!');
+  if (G.mode === 'MENU') G.mode = 'FIELD';
+}
+
+/* =========================================================
+   목표 (스토리 가이드)
+   ========================================================= */
+function openQuest() {
+  G.mode = 'QUEST';
+  UI.quest.cursor = 0;
+  Snd.play('select');
+}
+
+function drawQuest() {
+  ctx.fillStyle = '#141a22';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#26303c';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  txt('모험 목표', 8, 3, '#f0e8d0', 'left', 10);
+  const b = G.meta.badges || 0;
+  txt(`배지 ${b}/3`, 232, 4, '#e0c67a', 'right', 9);
+
+  const o = objective();
+  panel(6, 20, 228, 64, { fill: '#f8f4e6' });
+  txt(chapterTitle(), 14, 29, '#6d3a8a', 'left', 10);
+  ctx.fillStyle = '#c9c2ae';
+  ctx.fillRect(14, 42, 212, 1);
+  wrapLines(o ? o.text : '모든 목표를 달성했다.', 208, 10).slice(0, 3).forEach((ln, i) => {
+    txt(ln, 14, 46 + i * 12, C.ink, 'left', 10);
+  });
+  if (o && o.where) txt(`▸ ${o.where}`, 14, 73, '#3f7a3a', 'left', 8);
+
+  // 배지
+  const badges = [['Route', '국도'], ['Circuit', '서킷'], ['Offroad', '험로']];
+  badges.forEach(([k, n], i) => {
+    const x = 16 + i * 46;
+    const on = !!G.story['badge' + k];
+    ctx.fillStyle = on ? '#e0c060' : '#2a323a';
+    ctx.beginPath(); ctx.arc(x + 10, 92, 9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = on ? '#8a6a10' : '#3a444e';
+    ctx.beginPath(); ctx.arc(x + 10, 92, 6, 0, Math.PI * 2); ctx.fill();
+    if (on) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 7, 89, 6, 2); ctx.fillRect(x + 9, 87, 2, 6); }
+    txt(n, x + 10, 103, on ? '#e8dcc0' : '#5a6470', 'center', 8);
+  });
+
+  // 진행도
+  const doneN = STAGES.filter(s => G.story[s.id]).length;
+  txt('스토리', 152, 89, '#8d9aa6', 'left', 8);
+  ctx.fillStyle = '#232c36';
+  ctx.fillRect(152, 99, 72, 5);
+  ctx.fillStyle = '#4fa84a';
+  ctx.fillRect(152, 99, Math.round(72 * doneN / STAGES.length), 5);
+  txt(`${doneN}/${STAGES.length}`, 228, 97, '#8d9aa6', 'right', 8);
+
+  const idx = Math.max(0, STAGES.findIndex(s => !G.story[s.id]));
+  const nextList = STAGES.slice(idx, idx + 3);
+  nextList.forEach((s, i) => {
+    const y = 114 + i * 11;
+    const done = !!G.story[s.id];
+    const cur = i === 0;
+    let label = `${s.chapter}장 ${s.text}`;
+    while (label.length > 6 && measure(label, 8) > 214) label = label.slice(0, -2);
+    txt(`${done ? '✓' : (cur ? '▶' : '·')} ${label}`, 11, y, cur ? '#ffe9a8' : '#7a8490', 'left', 8);
+  });
+  txt('B 닫기', 232, 148, '#6a7480', 'right', 8);
+}
+
+function questInput(act) {
+  if (act === 'b' || act === 'a') { Snd.play('cancel'); G.mode = 'MENU'; }
+}
+
+/* =========================================================
+   파티
+   ========================================================= */
+function openParty() {
+  G.mode = 'PARTY';
+  UI.party = { cursor: Math.min(UI.party.cursor || 0, 5), mode: 'list', tab: 'party', swap: null, scroll: 0 };
+}
+
+function drawParty() {
+  ctx.fillStyle = '#1b2426';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  if (UI.party.mode === 'detail') return drawPartyDetail();
+
+  const onStorage = UI.party.tab === 'storage';
+  ctx.fillStyle = '#2c3a3c';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  const tabs = [['파티', 'party', `${G.party.length}/6`], ['차고', 'storage', String(G.storage.length)]];
+  let tx = 8;
+  tabs.forEach(([label, id, count]) => {
+    const active = UI.party.tab === id;
+    const w = measure(label, 10) + measure(count, 8) + 28;
+    if (active) {
+      ctx.fillStyle = '#e8e2cc';
+      ctx.fillRect(tx - 4, 2, w, 14);
+      txt(label, tx + 4, 4, '#1b2426', 'left', 10);
+      txt(count, tx + w - 6, 5, '#5a5248', 'right', 8);
+    } else {
+      txt(label, tx + 4, 4, '#8f9c98', 'left', 10);
+      txt(count, tx + w - 6, 5, '#5f6c68', 'right', 8);
+    }
+    tx += w + 8;
+  });
+  txt('◀▶', 232, 5, '#5f6c68', 'right', 8);
+
+  const list = onStorage ? G.storage : G.party;
+  const vis = 6;
+  let scroll = UI.party.scroll || 0;
+  const cur = UI.party.cursor;
+  if (cur < scroll) scroll = cur;
+  if (cur >= scroll + vis) scroll = cur - vis + 1;
+  UI.party.scroll = scroll;
+
+  for (let i = 0; i < vis; i++) {
+    const idx = scroll + i;
+    const y = 21 + i * 20;
+    const c = list[idx];
+    const sel = UI.party.cursor === idx && !!c;
+    if (!c) {
+      if (!onStorage) {
+        txt('—', 14, y + 6, '#3f4c4c', 'left', 10);
+        txt('비어 있음', 50, y + 5, '#3f4c4c', 'left', 9);
+      }
+      continue;
+    }
+    const m = mOf(c);
+    if (sel) {
+      ctx.fillStyle = UI.party.swap != null && !onStorage ? 'rgba(200,67,58,0.22)' : 'rgba(245,215,110,0.16)';
+      ctx.fillRect(4, y - 1, 232, 19);
+    }
+    ctx.fillStyle = TYPES[m.type].color;
+    ctx.fillRect(6, y + 1, 2, 16);
+    drawCar(ctx, m, 10, y + 1, 1, false);
+    fitTxt(m.name, 48, y + 1, 96, sel ? '#ffe9a8' : '#e0dccc', 10, 'left');
+    txt('Lv.' + c.lv, 48, y + 11, '#9fb0a8', 'left', 8);
+    const r = c.hp / Math.max(1, c.hpMax);
+    ctx.fillStyle = '#0f1a18';
+    ctx.fillRect(150, y + 11, 54, 4);
+    ctx.fillStyle = c.hp <= 0 ? '#6a5a5a' : (r > 0.5 ? '#4fa84a' : r > 0.22 ? '#d8a63a' : '#c8433a');
+    ctx.fillRect(150, y + 11, Math.round(54 * clamp(r, 0, 1)), 4);
+    txt(`${Math.max(0, c.hp)}/${c.hpMax}`, 232, y + 1, '#c8d0c8', 'right', 9);
+  }
+
+  if (onStorage && !G.storage.length) {
+    txt('차고가 비어 있다.', 120, 76, '#4f5c58', 'center', 9);
+  }
+
+  let hint;
+  if (onStorage) hint = 'A 파티로 · ◀ 파티 탭';
+  else if (UI.party.swap != null) hint = '교체할 자리를 A로 선택 (B 취소)';
+  else hint = 'A 상세 · ▶ 차고';
+  if (onStorage && G.party.length >= 6) hint = 'A 교체 · ◀ 파티 탭';
+  txt(hint, 120, 149, '#7f8a86', 'center', 8);
+}
+
+function drawPartyDetail() {
+  const c = G.party[UI.party.cursor];
+  if (!c) { UI.party.mode = 'list'; return; }
+  const m = mOf(c);
+  ctx.fillStyle = '#16201f';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#2c3a3c';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  const nameW = Math.min(120, measure(m.name, 10));
+  txt(m.name, 8, 4, '#f0e8d0', 'left', 10);
+  txt(`No.${String(m.no).padStart(2, '0')}`, 8 + nameW + 6, 5, '#7f8a80', 'left', 8);
+  txt('B 닫기', 232, 5, '#8d86a0', 'right', 8);
+
+  drawCar(ctx, m, 8, 20, CAR_PX, true);
+  txt(`${m.maker} · ${m.year}`, 8, 86, '#a8b8b0', 'left', 8);
+  ctx.fillStyle = TYPES[m.type].color;
+  ctx.fillRect(8, 97, 34, 11);
+  txt(TYPES[m.type].name, 25, 98, '#101418', 'center', 8);
+
+  const x = 128;
+  txt(`Lv.${c.lv}`, x, 22, '#ffe9a8', 'left', 11);
+  txt(`HP  ${Math.max(0, c.hp)}/${c.hpMax}`, x, 38, '#d8e0d8', 'left', 9);
+  ctx.fillStyle = '#0f1a18';
+  ctx.fillRect(x, 49, 74, 4);
+  const r = c.hp / Math.max(1, c.hpMax);
+  ctx.fillStyle = r > 0.5 ? '#4fa84a' : r > 0.22 ? '#d8a63a' : '#c8433a';
+  ctx.fillRect(x, 49, Math.round(74 * clamp(r, 0, 1)), 4);
+  txt(`공격 ${statsOf(c).atk}`, x, 58, '#c8d4c8', 'left', 9);
+  txt(`방어 ${statsOf(c).def}`, x, 69, '#c8d4c8', 'left', 9);
+  txt(`속도 ${statsOf(c).spd}`, x, 80, '#c8d4c8', 'left', 9);
+  const need = expNeed(c.lv);
+  txt(`다음 Lv까지 ${Math.max(0, need - (c.exp || 0))}`, x, 91, '#8fb08f', 'left', 8);
+
+  panel(4, 112, 232, 44);
+  m.moves.forEach((id, i) => {
+    const mv = MOVES[id];
+    const y = 116 + i * 10;
+    ctx.fillStyle = TYPES[mv.t].color;
+    ctx.fillRect(12, y + 1, 6, 6);
+    txt(mv.n, 24, y - 1, C.ink, 'left', 9);
+    txt(mv.p ? '위력 ' + mv.p : '보조', 226, y - 1, '#7a7086', 'right', 8);
+  });
+}
+
+function partyInput(act) {
+  if (UI.party.mode === 'detail') {
+    if (act === 'b' || act === 'a') { UI.party.mode = 'list'; Snd.play('cancel'); }
+    return;
+  }
+  const onStorage = UI.party.tab === 'storage';
+  const list = onStorage ? G.storage : G.party;
+  const n = Math.max(1, list.length);
+
+  if (act === 'left' && onStorage) { UI.party.tab = 'party'; UI.party.cursor = 0; UI.party.swap = null; Snd.play('cursor'); return; }
+  if (act === 'right' && !onStorage) { UI.party.tab = 'storage'; UI.party.cursor = 0; UI.party.swap = null; Snd.play('cursor'); return; }
+
+  if (act === 'up') { UI.party.cursor = (UI.party.cursor + n - 1) % n; Snd.play('cursor'); }
+  else if (act === 'down') { UI.party.cursor = (UI.party.cursor + 1) % n; Snd.play('cursor'); }
+  else if (act === 'a') {
+    if (!onStorage && UI.party.swap != null) {
+      if (!G.party.length) { Snd.play('bump'); return; }
+      const pIdx = UI.party.cursor;
+      const sIdx = UI.party.swap;
+      const tmp = G.party[pIdx];
+      G.party[pIdx] = G.storage[sIdx];
+      G.storage[sIdx] = tmp;
+      UI.party.swap = null;
+      UI.party.cursor = pIdx;
+      savePart('party'); savePart('storage');
+      Snd.play('select');
+      toast('자동차를 교체했다');
+      return;
+    }
+    if (!onStorage) {
+      if (G.party.length) { UI.party.mode = 'detail'; Snd.play('select'); }
+      return;
+    }
+    if (!G.storage.length) { Snd.play('bump'); return; }
+    const sIdx = UI.party.cursor;
+    if (G.party.length < 6) {
+      G.party.push(G.storage.splice(sIdx, 1)[0]);
+      savePart('party'); savePart('storage');
+      Snd.play('select');
+      toast('파티에 추가했다');
+      UI.party.cursor = Math.min(sIdx, Math.max(0, G.storage.length - 1));
+      return;
+    }
+    UI.party.swap = sIdx;
+    UI.party.tab = 'party';
+    UI.party.cursor = 0;
+    Snd.play('select');
+    return;
+  } else if (act === 'b') {
+    Snd.play('cancel');
+    if (UI.party.swap != null) {
+      UI.party.swap = null;
+      UI.party.tab = 'storage';
+      UI.party.cursor = 0;
+      return;
+    }
+    if (onStorage) { UI.party.tab = 'party'; UI.party.cursor = 0; }
+    else G.mode = 'MENU';
+  }
+}
+
+/* =========================================================
+   도감
+   ========================================================= */
+function openDex() {
+  G.mode = 'DEX';
+  UI.dex.mode = 'list';
+  UI.dex.cursor = clamp(UI.dex.cursor, 0, CARS.length - 1);
+}
+
+function dexState(id) {
+  if (G.dex.caught[id]) return 2;
+  if (G.dex.seen[id]) return 1;
+  return 0;
+}
+
+function drawDex() {
+  if (UI.dex.mode === 'detail') return drawDexDetail();
+  ctx.fillStyle = '#12181c';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#243036';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  txt('차 도감', 8, 4, '#f0e8d0', 'left', 10);
+  txt(`${dexCount()}/${DEX_TOTAL}`, 232, 4, '#e0c67a', 'right', 10);
+
+  const ROWS = 7;
+  const cur = UI.dex.cursor;
+  let scroll = UI.dex.scroll;
+  if (cur < scroll) scroll = cur;
+  if (cur >= scroll + ROWS) scroll = cur - ROWS + 1;
+  UI.dex.scroll = scroll;
+
+  for (let r = 0; r < ROWS; r++) {
+    const i = scroll + r;
+    if (i >= CARS.length) break;
+    const m = CARS[i];
+    const st = dexState(m.id);
+    const y = 21 + r * 19;
+    const sel = cur === i;
+    if (sel) {
+      ctx.fillStyle = 'rgba(245,215,110,0.16)';
+      ctx.fillRect(2, y - 1, 236, 18);
+      ctx.fillStyle = '#c99a2e';
+      ctx.fillRect(2, y - 1, 2, 18);
+    }
+    txt(String(m.no).padStart(3, '0'), 6, y + 4, st ? '#c8c0a0' : '#59626a', 'left', 8);
+    if (st === 2) {
+      carIcon(m, 30, y + 2);
+      fitTxt(m.name, 66, y + 4, 108, sel ? '#ffe9a8' : '#e8e4d4', 10, 'left');
+      ctx.fillStyle = TYPES[m.type].color;
+      ctx.fillRect(176, y + 4, 3, 11);
+      txt('●', 228, y + 5, '#5fc85f', 'right', 8);
+    } else if (st === 1) {
+      ctx.fillStyle = '#1e282c';
+      ctx.fillRect(30, y + 1, 32, 15);
+      txt('?', 46, y + 3, '#3d4a52', 'center', 11);
+      txt('???', 66, y + 4, sel ? '#d8cf9a' : '#727c80', 'left', 10);
+      txt('목격', 228, y + 5, '#8a8a72', 'right', 8);
+    } else {
+      txt('???', 66, y + 4, sel ? '#a89f7a' : '#4a5258', 'left', 10);
+    }
+  }
+  txt('A 상세 · B 닫기', 120, 150, '#7f8a86', 'center', 8);
+}
+
+function carIcon(m, x, y) {
+  const c = mkSprite(m, 1, false);
+  ctx.drawImage(c, 0, 4, 32, 15, x, y, 32, 15);
+}
+
+function habitatOf(id) {
+  for (const mid of Object.keys(MAPS)) {
+    const m = MAPS[mid];
+    if (m.enc && m.enc.some(e => e.id === id)) return m.name;
+  }
+  return '어딘가';
+}
+
+function drawDexDetail() {
+  const m = CARS[UI.dex.cursor];
+  const st = dexState(m.id);
+  ctx.fillStyle = '#12181c';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#243036';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  txt(`No.${String(m.no).padStart(3, '0')}`, 8, 4, '#e0c67a', 'left', 10);
+  txt(st ? m.name : '???', 58, 4, '#f0e8d0', 'left', 10);
+  txt('B 닫기', 232, 4, '#8d86a0', 'right', 8);
+
+  if (st === 0) {
+    ctx.fillStyle = '#1b2429';
+    ctx.fillRect(6, 22, 100, 64);
+    ctx.fillStyle = '#243036';
+    for (let i = 0; i < 8; i++) ctx.fillRect(6 + i * 13, 22, 6, 64);
+    txt('?', 56, 42, '#3d4a52', 'center', 30);
+    txt('아직 만나지 못한 자동차다.', 112, 26, '#8a9298', 'left', 9);
+    txt(`소문: ${habitatOf(m.id)}`, 112, 42, '#5f6a70', 'left', 8);
+    txt('차키로 잡으면 기록된다.', 112, 54, '#5f6a70', 'left', 8);
+    return;
+  }
+
+  drawCar(ctx, m, 4, 22, CAR_PX, true);
+  if (st === 1) {
+    ctx.fillStyle = 'rgba(12,16,18,0.80)';
+    ctx.fillRect(4, 22, 104, 64);
+    txt('실루엣', 56, 50, '#41505a', 'center', 9);
+  }
+
+  const x = 116;
+  txt(`${m.maker} · ${m.year}`, x, 22, '#a8b8b0', 'left', 9);
+  ctx.fillStyle = TYPES[m.type].color;
+  ctx.fillRect(x, 34, 34, 12);
+  txt(TYPES[m.type].name, x + 17, 36, '#101418', 'center', 8);
+  txt(`출력 ${m.spec.power}`, x, 52, '#c8d0c8', 'left', 8);
+  txt(`가속 ${m.spec.accel}`, x, 63, '#c8d0c8', 'left', 8);
+  txt(`중량 ${m.spec.weight}`, x, 74, '#c8d0c8', 'left', 8);
+
+  panel(4, 90, 232, 44);
+  const desc = st === 2 ? m.desc : '목격한 자동차다. 포획하면 상세 정보가 열린다.';
+  wrapLines(desc, 208, 9).slice(0, 3).forEach((ln, i) => txt(ln, 12, 94 + i * 12, C.ink, 'left', 9));
+
+  const order = [['HP', m.stats.hp], ['공격', m.stats.atk], ['방어', m.stats.def], ['속도', m.stats.spd]];
+  order.forEach(([n, v], i) => {
+    const bx = 8 + i * 58;
+    txt(n, bx, 137, '#8d9a96', 'left', 7);
+    txt(String(v), bx + 44, 137, '#c8d0c8', 'right', 7);
+    ctx.fillStyle = '#25302f';
+    ctx.fillRect(bx, 147, 46, 3);
+    ctx.fillStyle = '#c99a2e';
+    ctx.fillRect(bx, 147, Math.round(46 * clamp(v / 110, 0, 1)), 3);
+  });
+}
+
+function dexInput(act) {
+  if (UI.dex.mode === 'detail') {
+    if (act === 'b' || act === 'a') { UI.dex.mode = 'list'; Snd.play('cancel'); }
+    return;
+  }
+  if (act === 'up') { UI.dex.cursor = (UI.dex.cursor + CARS.length - 1) % CARS.length; Snd.play('cursor'); }
+  else if (act === 'down') { UI.dex.cursor = (UI.dex.cursor + 1) % CARS.length; Snd.play('cursor'); }
+  else if (act === 'a') { UI.dex.mode = 'detail'; Snd.play('select'); }
+  else if (act === 'b') { Snd.play('cancel'); G.mode = 'MENU'; }
+}
+
+/* =========================================================
+   가방
+   ========================================================= */
+function openBag() {
+  G.mode = 'BAG';
+  UI.bag.cursor = 0;
+}
+
+function bagList() {
+  const out = [];
+  out.push({ k: 'basic', n: '일반 차키', c: G.bag.keys.basic, d: '포획 ×1.0' });
+  out.push({ k: 'turbo', n: '터보 키', c: G.bag.keys.turbo, d: '포획 ×1.75' });
+  out.push({ k: 'master', n: '마스터 키', c: G.bag.keys.master, d: '포획 ×14' });
+  out.push({ k: 'booster', n: '부스터', c: G.bag.items.booster, d: 'HP 30 회복' });
+  out.push({ k: 'tune', n: '풀튠 키트', c: G.bag.items.tune, d: 'HP 전체 회복' });
+  return out;
+}
+
+function drawBag() {
+  ctx.fillStyle = '#191f22';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#29343a';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  txt('가방', 8, 4, '#f0e8d0', 'left', 10);
+  txt(`${G.bag.credits} C`, 232, 4, '#e0c67a', 'right', 10);
+
+  const list = bagList();
+  list.forEach((it, i) => {
+    const y = 21 + i * 20;
+    const sel = UI.bag.cursor === i;
+    if (sel) {
+      ctx.fillStyle = 'rgba(245,215,110,0.16)';
+      ctx.fillRect(2, y - 1, 236, 19);
+      ctx.fillStyle = '#c99a2e';
+      ctx.fillRect(2, y - 1, 2, 19);
+    }
+    txt(it.n, 12, y + 1, sel ? '#ffe9a8' : '#dcd8c8', 'left', 10);
+    txt(it.d, 12, y + 11, '#8f9a96', 'left', 7);
+    txt('×' + it.c, 232, y + 4, it.c > 0 ? '#e8f0e8' : '#5a6266', 'right', 9);
+  });
+
+  panel(4, 124, 232, 32);
+  const it = list[UI.bag.cursor];
+  const usable = it && (it.k === 'booster' || it.k === 'tune');
+  txt(usable ? 'A 사용 (HP가 줄어든 자동차에게)' : '차키는 배틀에서 던져 쓴다', 12, 130, C.ink, 'left', 9);
+  txt('B 닫기', 12, 143, '#6a6270', 'left', 8);
+  txt(`보유 ${it ? it.c : 0}개`, 232, 130, '#7a7086', 'right', 8);
+}
+
+function bagInput(act) {
+  const list = bagList();
+  if (act === 'up') { UI.bag.cursor = (UI.bag.cursor + list.length - 1) % list.length; Snd.play('cursor'); }
+  else if (act === 'down') { UI.bag.cursor = (UI.bag.cursor + 1) % list.length; Snd.play('cursor'); }
+  else if (act === 'b') { Snd.play('cancel'); G.mode = 'MENU'; }
+  else if (act === 'a') {
+    const it = list[UI.bag.cursor];
+    if (it.k === 'booster' || it.k === 'tune') {
+      if (it.c <= 0) { Snd.play('bump'); toast('없는 아이템이다'); return; }
+      const target = G.party.find(c => c.hp < c.hpMax);
+      if (!target) { Snd.play('bump'); toast('HP가 가득 찬 자동차뿐이다'); return; }
+      G.bag.items[it.k]--;
+      target.hp = Math.min(target.hpMax, target.hp + (it.k === 'booster' ? 30 : 999));
+      savePart('bag'); savePart('party');
+      Snd.play('heal');
+      toast(`${mOf(target).name} HP 회복!`);
+    } else {
+      Snd.play('bump');
+      toast('차키는 배틀에서 사용');
+    }
+  }
+}
+
+/* =========================================================
+   상점
+   ========================================================= */
+function openShop() {
+  G.mode = 'SHOP';
+  UI.shop.cursor = 0;
+  Snd.play('select');
+}
+
+function drawShop() {
+  ctx.fillStyle = '#20262a';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#2f3a40';
+  ctx.fillRect(0, 0, SCREEN_W, 16);
+  txt('차키 상점', 8, 3, '#f0e8d0');
+  txt(`${G.bag.credits} C`, 232, 3, '#e0c67a', 'right', 10);
+
+  SHOP_ITEMS.forEach((it, i) => {
+    const y = 22 + i * 20;
+    const sel = UI.shop.cursor === i;
+    if (sel) { ctx.fillStyle = 'rgba(245,215,110,0.16)'; ctx.fillRect(2, y - 2, 236, 19); }
+    txt(it.name, 12, y, sel ? '#ffe9a8' : '#dcd8c8', 'left', 10);
+    txt(it.desc, 12, y + 10, '#8f9a96', 'left', 8);
+    txt(`${it.price}C`, 232, y + 2, G.bag.credits >= it.price ? '#e0e8e0' : '#8a6a6a', 'right', 10);
+  });
+
+  panel(4, 126, 232, 30);
+  txt('주인: 차키는 많이 살수록 좋아!', 12, 132, C.ink, 'left', 10);
+  txt('A 구매 · B 나가기', 12, 146, '#6a6270', 'left', 8);
+}
+
+function shopInput(act) {
+  if (act === 'up') { UI.shop.cursor = (UI.shop.cursor + SHOP_ITEMS.length - 1) % SHOP_ITEMS.length; Snd.play('cursor'); }
+  else if (act === 'down') { UI.shop.cursor = (UI.shop.cursor + 1) % SHOP_ITEMS.length; Snd.play('cursor'); }
+  else if (act === 'b') { Snd.play('cancel'); G.mode = 'FIELD'; }
+  else if (act === 'a') {
+    const it = SHOP_ITEMS[UI.shop.cursor];
+    if (G.bag.credits < it.price) { Snd.play('bump'); toast('크레딧이 부족하다'); return; }
+    G.bag.credits -= it.price;
+    if (it.id === 'basic' || it.id === 'turbo' || it.id === 'master') G.bag.keys[it.id]++;
+    else G.bag.items[it.id]++;
+    savePart('bag');
+    updateHUD();
+    Snd.play('money');
+    toast(`${it.name} 구매!`);
+  }
+}
+
+/* =========================================================
+   엔딩 · 크레딧 · 전당등록
+   ========================================================= */
+const CREDITS = [
+  'POCKET CAR',
+  '',
+  '역대 자동차 도감 RPG',
+  '',
+  '',
+  '기획 · 제작',
+  '차박사 연구소',
+  '',
+  '',
+  '차량 도감',
+  '11개 제조사 · 34종',
+  '',
+  '',
+  '무대',
+  '모터 타운 → 국도 풀숲',
+  '→ 서킷 · 고속도로',
+  '→ 험로 · 오프로드',
+  '→ 챔피언 서킷',
+  '',
+  '',
+  '등장 인물',
+  '차박사 · 라이벌 준',
+  '관장 광수 · 태훈 · 민수',
+  '블랙피스톤 피스톤',
+  '챔피언 차신',
+  '',
+  '',
+  '그리고 길 위의 모든 자동차에게',
+  '',
+  '',
+  'THANK YOU FOR DRIVING',
+];
+
+function updateEnding(dt) {
+  const e = UI.end;
+  if (!e) return;
+  e.t += dt;
+  if (e.phase === 'flash' && e.t > 0.9) { e.phase = 'title'; e.t = 0; Snd.play('badge'); }
+  else if (e.phase === 'title' && e.t > 2.8) { e.phase = 'credits'; e.t = 0; }
+  else if (e.phase === 'credits') {
+    e.scroll += dt * 30;
+    if (e.scroll > CREDITS.length * 11 + 40) { e.phase = 'hall'; e.t = 0; }
+  }
+}
+
+function drawEnding() {
+  const t = G.t;
+  const e = UI.end || { phase: 'title', t: 0, scroll: 0 };
+
+  if (e.phase === 'flash') {
+    const a = clamp(1 - e.t / 0.9, 0, 1);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    ctx.fillStyle = `rgba(255,240,190,${a})`;
+    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    return;
+  }
+
+  if (e.phase === 'title') {
+    const g = ctx.createLinearGradient(0, 0, 0, SCREEN_H);
+    g.addColorStop(0, '#141821');
+    g.addColorStop(0.6, '#241f2c');
+    g.addColorStop(1, '#3a2a2a');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    for (let i = 0; i < 34; i++) {
+      const x = (i * 53 + 11) % SCREEN_W;
+      const y = (i * 29 + 7) % 100;
+      const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2 + i));
+      ctx.globalAlpha = tw;
+      ctx.fillStyle = i % 3 ? '#f0e6c0' : '#e0c060';
+      ctx.fillRect(x, y, 1, 1);
+    }
+    ctx.globalAlpha = 1;
+    const pop = Math.min(1, e.t / 0.5);
+    const sz = 20 + (1 - pop) * 8;
+    txt('CHAMPION', SCREEN_W / 2 + 1, 30, '#0a0a10', 'center', sz);
+    txt('CHAMPION', SCREEN_W / 2, 29, '#f5d76e', 'center', sz);
+    txt('포켓카 마스터 등극', SCREEN_W / 2, 58, '#e8dcc0', 'center', 11);
+
+    // 트로피
+    ctx.fillStyle = '#c99a2e';
+    ctx.fillRect(110, 76, 20, 5);
+    ctx.fillRect(113, 81, 14, 10);
+    ctx.fillRect(117, 91, 6, 7);
+    ctx.fillRect(110, 98, 20, 5);
+    ctx.fillStyle = '#f5d76e';
+    ctx.fillRect(115, 77, 5, 8);
+
+    panel(24, 110, 192, 42, { fill: '#1a1a24', line: '#c9a04a' });
+    txt(`도감 ${dexCount()}/${DEX_TOTAL}`, 36, 116, '#e8dcc0', 'left', 9);
+    txt(`배지 ${G.meta.badges || 0}/3`, 132, 116, '#e8dcc0', 'left', 9);
+    const avg = G.party.length ? Math.round(G.party.reduce((a, c) => a + c.lv, 0) / G.party.length) : 0;
+    txt(`평균 Lv.${avg}`, 36, 128, '#c8b890', 'left', 9);
+    txt(`크레딧 ${G.bag.credits}`, 132, 128, '#c8b890', 'left', 9);
+    txt(dexCount() >= DEX_TOTAL ? '모든 자동차를 모았다!' : '아직 도감에 빈칸이 남아 있다', 36, 140, '#9a9a88', 'left', 8);
+    return;
+  }
+
+  if (e.phase === 'credits') {
+    ctx.fillStyle = '#0d1016';
+    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    CREDITS.forEach((line, i) => {
+      const y = SCREEN_H - e.scroll + i * 11;
+      if (y < -12 || y > SCREEN_H + 4) return;
+      const big = i === 0;
+      txt(line, SCREEN_W / 2, y, big ? '#f5d76e' : (line === '' ? '#000' : '#c8ccd4'), 'center', big ? 14 : 9);
+    });
+    if (Math.sin(t * 4) > 0) txt('A 건너뛰기', SCREEN_W - 6, SCREEN_H - 10, '#5a6470', 'right', 7);
+    return;
+  }
+
+  // 전당등록
+  ctx.fillStyle = '#121a16';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#1d2a22';
+  ctx.fillRect(0, 0, SCREEN_W, 20);
+  txt('명예의 전당', 8, 4, '#e8dcc0', 'left', 10);
+  txt('HALL OF FAME', 232, 5, '#8a9a86', 'right', 8);
+
+  const n = Math.min(3, G.party.length);
+  for (let i = 0; i < n; i++) {
+    const c = G.party[i];
+    const m = mOf(c);
+    const y = 26 + i * 34;
+    ctx.fillStyle = 'rgba(245,215,110,0.06)';
+    ctx.fillRect(6, y, 228, 32);
+    ctx.fillStyle = TYPES[m.type].color;
+    ctx.fillRect(6, y, 2, 32);
+    drawCarFit(ctx, m, 12, y + 1, 58, 30, false);
+    txt(m.name, 78, y + 5, '#f0e8d0', 'left', 10);
+    txt(`Lv.${c.lv} · ${m.maker} ${m.year}`, 78, y + 17, '#8a9a86', 'left', 8);
+    txt(`${c.hpMax} HP`, 228, y + 6, '#c8d0c0', 'right', 9);
+  }
+  panel(6, 132, 228, 24, { fill: '#1b2a20', line: '#5a7a4a' });
+  txt(`도감 ${dexCount()}/${DEX_TOTAL} · 배지 ${G.meta.badges || 0}/3 · 크레딧 ${G.bag.credits}`, 12, 135, '#d8e4d0', 'left', 8);
+  if (Math.sin(t * 3) > -0.2) txt('A  모험 계속하기', 120, 147, '#f5d76e', 'center', 8);
+}
+
+function endingInput(act) {
+  const e = UI.end;
+  if (!e) return;
+  if (e.phase === 'flash') { e.phase = 'title'; e.t = 0; return; }
+  if (e.phase === 'title') {
+    if (act === 'a' || act === 'b') { e.phase = 'credits'; e.t = 0; }
+    return;
+  }
+  if (e.phase === 'credits') {
+    if (act === 'a' || act === 'b') { e.phase = 'hall'; e.t = 0; }
+    return;
+  }
+  if (act === 'a' || act === 'b') {
+    Snd.play('select');
+    G.mode = 'FIELD';
+    G.story.ending = true;
+    saveStory();
+    saveAll();
+    BGM.start('field');
+    toast('전당등록 완료! 도감 완성에 도전해 보자', 2.6);
+  }
+}
+
+/* =========================================================
+   입력 라우팅
+   ========================================================= */
+function input(act) {
+  Snd.resume();
+  if (act === 'sound') { toggleSound(); return; }
+
+  if (G.dialog && G.mode !== 'BATTLE') { if (act === 'a' || act === 'b') dialogInput(); return; }
+
+  switch (G.mode) {
+    case 'TITLE': titleInput(act); break;
+    case 'STARTER': starterInput(act); break;
+    case 'FIELD':
+      if (act === 'a') interact();
+      else if (act === 'b') openMenu();
+      else if (DIRS[act]) Input.set(act, true);
+      break;
+    case 'BATTLE': battleInput(act); break;
+    case 'MENU': menuInput(act); break;
+    case 'PARTY': partyInput(act); break;
+    case 'DEX': dexInput(act); break;
+    case 'BAG': bagInput(act); break;
+    case 'SHOP': shopInput(act); break;
+    case 'QUEST': questInput(act); break;
+    case 'ENDING': endingInput(act); break;
+  }
+}
+
+/* ---------------- 방향 입력 도우미 ---------------- */
+function pressDir(dir) {
+  Input.set(dir, true);
+  G.player.blockedDir = null;
+  const b = document.querySelector('.dp[data-act="' + dir + '"]');
+  if (b) b.classList.add('on');
+  if (G.mode === 'FIELD') {
+    if (!G.dialog && !G.scene && !G.player.moving) beginStep(dir, 0);
+  } else {
+    input(dir);
+  }
+}
+function releaseDir(dir) {
+  Input.set(dir, false);
+  const b = document.querySelector('.dp[data-act="' + dir + '"]');
+  if (b) b.classList.remove('on');
+}
+function releaseAllDirs() { ['up', 'down', 'left', 'right'].forEach(releaseDir); }
+
+function toggleSound() {
+  G.meta.sound = !G.meta.sound;
+  savePart('meta');
+  updateHUD();
+  if (G.meta.sound) { Snd.resume(); Snd.play('select'); BGM.start(G.mode === 'BATTLE' ? 'battle' : 'field'); }
+  else BGM.stop();
+}
+
+/* =========================================================
+   메인 루프
+   ========================================================= */
+function update(dt) {
+  if (G.dialog) updateDialog(dt);
+  if (UI.toast) { UI.toast.t -= dt; if (UI.toast.t <= 0) UI.toast = null; }
+  if (G.flash) { G.flash.t += dt; if (G.flash.t >= G.flash.dur) G.flash = null; }
+  if (G.shake) { G.shake.t += dt; if (G.shake.t >= G.shake.dur) G.shake = null; }
+
+  switch (G.mode) {
+    case 'FIELD': updateField(dt); break;
+    case 'MENU': case 'PARTY': case 'DEX': case 'BAG': case 'SHOP': case 'QUEST': break;
+    case 'BATTLE': battleTick(dt); break;
+    case 'ENDING': updateEnding(dt); break;
+  }
+}
+
+function render() {
+  ctx.clearRect(0, 0, SCREEN_W, SCREEN_H);
+  switch (G.mode) {
+    case 'TITLE': drawTitle(); break;
+    case 'STARTER': drawStarter(); break;
+    case 'FIELD': drawField(); break;
+    case 'MENU': drawMenu(); break;
+    case 'PARTY': drawParty(); break;
+    case 'DEX': drawDex(); break;
+    case 'BAG': drawBag(); break;
+    case 'SHOP': drawShop(); break;
+    case 'QUEST': drawQuest(); break;
+    case 'BATTLE': drawBattle(); break;
+    case 'ENDING': drawEnding(); break;
+  }
+  if (UI.toast) {
+    const a = Math.min(1, UI.toast.t * 3);
+    ctx.globalAlpha = a;
+    const w = Math.min(232, measure(UI.toast.text, 10) + 20);
+    panel(120 - w / 2, 4, w, 20, { fill: '#fdfaf0' });
+    txt(UI.toast.text, 120, 9, '#20202a', 'center', 10);
+    ctx.globalAlpha = 1;
+  }
+  if (G.flash) {
+    ctx.globalAlpha = Math.max(0, 1 - G.flash.t / G.flash.dur);
+    ctx.fillStyle = G.flash.color;
+    ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+    ctx.globalAlpha = 1;
+  }
+  // 필드 전체 흔들림 (지진 연출)
+  if (G.shake && G.mode === 'FIELD') {
+    // drawField가 이미 그려졌으므로 살짝 덧그리기 대신 플래시로 대체
+  }
+}
+
+let lastTs = 0;
+let lastMode = '';
+function loop(ts) {
+  if (!lastTs) lastTs = ts;
+  const dt = Math.min(0.06, (ts - lastTs) / 1000);
+  lastTs = ts;
+  G.t += dt;
+  if (G.mode !== lastMode) { lastMode = G.mode; updateHUD(); }
+  update(dt);
+  render();
+  requestAnimationFrame(loop);
+}
+
+/* =========================================================
+   부팅 · 입력 장치
+   ========================================================= */
+function boot() {
+  loadGame();
+  updateHUD();
+  snapCamera();
+
+  /* ---------------- D-Pad: 누르고 있는 방향 유지 + 슬라이드 ---------------- */
+  const dpad = document.getElementById('dpad');
+  let dpId = null, dpDir = null;
+  function dpFromPoint(x, y) {
+    const r = dpad.getBoundingClientRect();
+    const dx = x - (r.left + r.width / 2), dy = y - (r.top + r.height / 2);
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return null;   /* 가운데 데드존 */
+    return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : (dy > 0 ? 'down' : 'up');
+  }
+  function dpTo(dir) {
+    if (dir === dpDir) return;
+    if (dpDir) releaseDir(dpDir);
+    dpDir = dir;
+    if (dir) pressDir(dir);
+  }
+  if (dpad) {
+    dpad.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      Snd.resume();
+      try { dpad.setPointerCapture(e.pointerId); } catch (err) {}
+      dpId = e.pointerId;
+      const d = dpFromPoint(e.clientX, e.clientY);
+      if (d) dpTo(d);
+    });
+    dpad.addEventListener('pointermove', e => {
+      if (dpId == null || e.pointerId !== dpId) return;
+      if (e.cancelable) e.preventDefault();
+      const d = dpFromPoint(e.clientX, e.clientY);
+      if (d) dpTo(d);
+    });
+    const dpEnd = () => { dpId = null; dpTo(null); };
+    dpad.addEventListener('pointerup', dpEnd);
+    dpad.addEventListener('pointercancel', dpEnd);
+    dpad.addEventListener('lostpointercapture', dpEnd);
+    window.addEventListener('pointerup', dpEnd);
+    dpad.addEventListener('contextmenu', e => e.preventDefault());
+  }
+
+  document.getElementById('btnA').addEventListener('pointerdown', e => { e.preventDefault(); input('a'); });
+  document.getElementById('btnB').addEventListener('pointerdown', e => { e.preventDefault(); input('b'); });
+  const sndBtn = document.getElementById('sbSnd');
+  if (sndBtn) sndBtn.addEventListener('click', e => { e.preventDefault(); toggleSound(); });
+
+  document.querySelectorAll('[data-menu]').forEach(btn => {
+    btn.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      Snd.resume();
+      const m = btn.dataset.menu;
+      if (!['FIELD', 'MENU', 'PARTY', 'DEX', 'BAG', 'QUEST'].includes(G.mode)) return;
+      if (G.dialog || G.scene) return;
+      if (m === 'party') openParty();
+      else if (m === 'dex') openDex();
+      else if (m === 'bag') openBag();
+      else if (m === 'quest') openQuest();
+      else if (m === 'save') doSave();
+    });
+  });
+
+  const KEYMAP = {
+    ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right',
+    w: 'up', s: 'down', a: 'left', d: 'right',
+    W: 'up', S: 'down', A: 'left', D: 'right',
+    z: 'a', Z: 'a', Enter: 'a', ' ': 'a',
+    x: 'b', X: 'b', Escape: 'b', Backspace: 'b',
+  };
+  window.addEventListener('keydown', e => {
+    const act = KEYMAP[e.key];
+    if (!act) return;
+    e.preventDefault();
+    if (DIRS[act]) { if (!e.repeat) pressDir(act); }
+    else if (!e.repeat) input(act);
+  });
+  window.addEventListener('keyup', e => {
+    const act = KEYMAP[e.key];
+    if (act && DIRS[act]) { e.preventDefault(); releaseDir(act); }
+  });
+  window.addEventListener('blur', () => { releaseAllDirs(); dpId = null; dpDir = null; });
+
+  const wake = () => {
+    Snd.resume();
+    if (G.meta.sound) BGM.start(G.mode === 'BATTLE' ? 'battle' : (G.mode === 'FIELD' ? 'field' : ''));
+  };
+  window.addEventListener('pointerdown', wake, { once: true });
+  window.addEventListener('keydown', wake, { once: true });
+
+  G.mode = 'TITLE';
+  requestAnimationFrame(loop);
+}
+
+boot();
