@@ -146,7 +146,7 @@ function loadGame() {
   if (G.meta.champion) {
     ['rival1', 'gang1Done', 'badgeRoute', 'gangSparkDone', 'badgeCircuit', 'gangDozeDone', 'badgeOffroad', 'bossDone', 'champDone', 'ending']
       .forEach(k => { if (!G.story[k]) G.story[k] = true; });
-    G.meta.badges = 3;
+    if ((G.meta.badges || 0) < 3) G.meta.badges = 3;
   } else if (b >= 1) {
     ['rival1', 'gang1Done', 'badgeRoute'].forEach(k => { if (!G.story[k]) G.story[k] = true; });
     if (b >= 2) ['gangSparkDone', 'badgeCircuit'].forEach(k => { if (!G.story[k]) G.story[k] = true; });
@@ -880,19 +880,19 @@ const INK = '#12121c';
 
 /* 역할별 팔레트 — 외곽선(INK) + 2~3단 명암(suitL/suit/suitD) */
 const RACER = {
-  /* 주인공 — 레드/화이트 F1 레이싱 슈트 + 바이저 헬멧 */
+  /* 주인공 — 화이트/블루 F1 레이싱 슈트 + 화이트 헬멧 */
   player: {
-    suit: '#d21f2e', suitD: '#8e1119', suitL: '#f0525a',
-    pant: '#c11b28', pantD: '#7d0f16', pantL: '#e8454f',
-    trim: '#f8f2e4', trimD: '#cfc5ae', trimL: '#ffffff',
-    gold: '#e9c45c', goldD: '#a9822a',
-    head: 'helmet', helm: '#d21f2e', helmD: '#8e1119', helmL: '#f4686e',
-    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    suit: '#eef2f8', suitD: '#b8c4d8', suitL: '#ffffff',
+    pant: '#2a4a8a', pantD: '#17305e', pantL: '#4a6fb8',
+    trim: '#2f6fe0', trimD: '#1a48a0', trimL: '#7fb0ff',
+    gold: '#ffb347', goldD: '#c9842a',
+    head: 'helmet', helm: '#eef2f8', helmD: '#b8c4d8', helmL: '#ffffff',
+    visor: '#1e3a6a', visorD: '#0e2040', visorL: '#9fd4ff',
     hair: '#2b2119', hairD: '#170f08',
     skin: '#f4c69c', skinD: '#cd9367', skinL: '#ffe0ba',
     mouth: '#a8523c', eye: '#1c1a24',
-    boot: '#1c1e27', bootD: '#0b0c10', bootL: '#3c4050', glove: '#23262f',
-    belt: '#191a21', buckle: '#e9c45c',
+    boot: '#1c2440', bootD: '#0b1020', bootL: '#3c4a70', glove: '#23304a',
+    belt: '#1a2a50', buckle: '#ffd45e',
   },
   /* 라이벌 준 — 다크블루/네온그린 레이싱 재킷 + 뾰족한 헤어 */
   rival: {
@@ -1027,6 +1027,20 @@ const RACER = {
     belt: '#3a3020', buckle: '#ffd45e',
     vest: 1, cloth: '#e8c48a', clothD: '#b08a5a', clothL: '#ffe0b0',
   },
+  /* 항구 관장 해랑 — 바다빛 재킷 + 노을색 스카프, 긴 머리 */
+  leaderCoast: {
+    suit: '#1f6f8c', suitD: '#114656', suitL: '#4a9cba',
+    pant: '#1b5a72', pantD: '#0e3a4c', pantL: '#3f86a0',
+    trim: '#ffb347', trimD: '#c9842a', trimL: '#ffe0a8',
+    gold: '#ffd45e', goldD: '#c29a26',
+    head: 'hair', helm: '#1f6f8c', helmD: '#114656', helmL: '#4a9cba',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#2a3a52', hairD: '#15202e',
+    skin: '#f4c69c', skinD: '#cd9367', skinL: '#ffe0ba',
+    mouth: '#a8523c', eye: '#1c1a24',
+    boot: '#1a2a34', bootD: '#0b161c', bootL: '#35505e', glove: '#23303a',
+    belt: '#12303c', buckle: '#ffd45e',
+  },
   /* 챔피언 차신 — 블랙&골드 챔피언 슈트 + 월계관 */
   champ: {
     suit: '#23242c', suitD: '#101117', suitL: '#3e404c',
@@ -1113,6 +1127,76 @@ const RACER = {
     mouth: '#b0503a', eye: '#1c1a24',
     boot: '#3a3a44', bootD: '#1e1e26', bootL: '#5a5a66', glove: '#3a3a44',
     belt: '#3a3a44', buckle: '#e8e2cc',
+  },
+  /* 월드 그랑프리 — 모나코 챔피언 샤를 (아이보리 수트 + 선글라스) */
+  gpMonaco: {
+    suit: '#f2efe6', suitD: '#c8c0a8', suitL: '#ffffff',
+    pant: '#333846', pantD: '#1b1f2a', pantL: '#545b70',
+    trim: '#c8102e', trimD: '#8a0a1e', trimL: '#ff6a7a',
+    gold: '#e9c45c', goldD: '#a9822a',
+    head: 'shades', helm: '#f2efe6', helmD: '#c8c0a8', helmL: '#ffffff',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#2a2018', hairD: '#150e08',
+    skin: '#f2c69e', skinD: '#cb9569', skinL: '#ffe0ba',
+    mouth: '#a2503a', eye: '#1c1a24',
+    boot: '#1e2230', bootD: '#0f1118', bootL: '#3e4458', glove: '#e8e2d0',
+    belt: '#1a1d28', buckle: '#e9c45c',
+  },
+  /* 월드 그랑프리 — 뉘르부르크 챔피언 한스 (숲색 재킷 + 캡) */
+  gpNurburg: {
+    suit: '#3f6a3a', suitD: '#25441f', suitL: '#679a5a',
+    pant: '#3a3a2e', pantD: '#1e1e16', pantL: '#5c5c4a',
+    trim: '#e8dcc0', trimD: '#b8ac8c', trimL: '#ffffff',
+    gold: '#e8b04a', goldD: '#a87c22',
+    head: 'cap', helm: '#3f6a3a', helmD: '#25441f', helmL: '#679a5a',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#5a4630', hairD: '#2e2316',
+    skin: '#f2c69e', skinD: '#cb9569', skinL: '#ffe0ba',
+    mouth: '#a2503a', eye: '#1c1a24',
+    boot: '#2a2620', bootD: '#14120e', bootL: '#4a4438', glove: '#3a3a2e',
+    belt: '#2a2a20', buckle: '#e8dcc0',
+  },
+  /* 월드 그랑프리 — 도쿄 챔피언 렌 (네온 보라 + 뻗친 머리) */
+  gpTokyo: {
+    suit: '#2a2350', suitD: '#171238', suitL: '#4a3f8a',
+    pant: '#232044', pantD: '#110f2a', pantL: '#403a78',
+    trim: '#3ff2e0', trimD: '#1aa898', trimL: '#b8fff6',
+    gold: '#ff5fb0', goldD: '#b83a80',
+    head: 'spiky', helm: '#2a2350', helmD: '#171238', helmL: '#4a3f8a',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#1a1a2e', hairD: '#0c0c18', band: '#3ff2e0',
+    skin: '#f4c89e', skinD: '#cd976b', skinL: '#ffe2bc',
+    mouth: '#a2503a', eye: '#1c1a24',
+    boot: '#141426', bootD: '#0a0a14', bootL: '#2c2c48', glove: '#232044',
+    belt: '#171238', buckle: '#3ff2e0',
+  },
+  /* 월드 그랑프리 — 라스베이거스 챔피언 잭 (카우보이 모자 + 골드) */
+  gpVegas: {
+    suit: '#3a2c4a', suitD: '#1e1528', suitL: '#5a4870',
+    pant: '#2a2438', pantD: '#151022', pantL: '#48405e',
+    trim: '#ffd45e', trimD: '#c29a26', trimL: '#fff2b8',
+    gold: '#ffd45e', goldD: '#c29a26',
+    head: 'hat', helm: '#e8dcc0', helmD: '#b8ac8c', helmL: '#fff6e0',
+    visor: '#213a63', visorD: '#12203a', visorL: '#a8d4f4',
+    hair: '#3a2a1a', hairD: '#211608',
+    skin: '#f2c69e', skinD: '#cb9569', skinL: '#ffe0ba',
+    mouth: '#a2503a', eye: '#1c1a24',
+    boot: '#2a2030', bootD: '#14101a', bootL: '#4a3a52', glove: '#2a2438',
+    belt: '#1e1528', buckle: '#ffd45e',
+  },
+  /* 세계 챔피언 슈마허 — 빨간 레이싱 슈트 + 월계관 */
+  worldChamp: {
+    suit: '#c8241c', suitD: '#8f1712', suitL: '#f04a3a',
+    pant: '#1e1e28', pantD: '#0e0e16', pantL: '#34344a',
+    trim: '#e9c45c', trimD: '#a9822a', trimL: '#fff2b8',
+    gold: '#e9c45c', goldD: '#a9822a',
+    head: 'helmet', helm: '#c8241c', helmD: '#8f1712', helmL: '#f04a3a',
+    visor: '#1e3a6a', visorD: '#0e2040', visorL: '#9fd4ff',
+    hair: '#2a2118', hairD: '#150e08',
+    skin: '#f2c69e', skinD: '#cb9569', skinL: '#ffe0ba',
+    mouth: '#a2503a', eye: '#1c1a24',
+    boot: '#1a1d28', bootD: '#0c0e16', bootL: '#384058', glove: '#2a1d1a',
+    belt: '#1a1d28', buckle: '#e9c45c', laurel: 1,
   },
 };
 /* 구 세이브·옛 맵 스프라이트 이름 호환 별칭 */
@@ -1973,6 +2057,10 @@ const PORTRAIT_NAME = {
   '정비소': 'mechanic', '정비소 직원': 'mechanic', '정비 크루': 'mechanic',
   '차키 상점': 'clerk', '주인': 'clerk', '아나운서': 'clerk',
   '소년': 'kid', '소녀': 'kid', '랠리 소년': 'kid',
+  '항구 관장 해랑': 'leaderCoast',
+  '모나코 챔피언 샤를': 'gpMonaco', '뉘르부르크 챔피언 한스': 'gpNurburg',
+  '도쿄 챔피언 렌': 'gpTokyo', '라스베이거스 챔피언 잭': 'gpVegas',
+  '세계 챔피언 슈마허': 'worldChamp', '월드 투어 데스크': 'clerk',
   '마을 주민': 'villager', '노인': 'villager', '등산객': 'villager',
   '관중': 'villager', '캠핑객': 'villager',
   '주민': 'villager2', '길 안내원': 'villager2',

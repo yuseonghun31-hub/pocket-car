@@ -1,6 +1,6 @@
 /* =========================================================
    POCKET CAR — data.js
-   역대 자동차 도감 RPG · 14개 제조사 37종 (전설의 카 3종 포함)
+   역대 자동차 도감 RPG · 26개 제조사 61종 (전설의 카 3종 포함)
    ========================================================= */
 
 const TYPES = {
@@ -101,7 +101,7 @@ const MOVES = {
   chiD: { n: '카본 모노코크',   t: 'sport', p: 0,  a: 100, e: 'def+' },
 };
 
-/* ---------------- 자동차 34종 ----------------
+/* ---------------- 자동차 55종 (전설의 카 3종 별도) ----------------
    sp.sh  : 스프라이트 실루엣 (classic/box/sedan/hatch/wedge/roadster/truck/muscle/rally)
    sp.b   : 차체색, sp.a: 포인트색, sp.g: 유리색
    sp.wing: 리어윙 0~2, rack: 루프랙, spare: 스페어타이어, ride: 0(낮음)/1(높음)/2(매우높음)
@@ -327,7 +327,7 @@ const CARS = [
      말을 걸면 전용 연출과 함께 배틀이 시작된다. Lv는 고정.
   */
   { id: 'f40', name: 'F40', maker: '페라리', year: 1987, type: 'classic', grade: 'L', catch: 0.07,
-    legend: true, lv: 34,
+    legend: true, lv: 32,
     stats: { hp: 80, atk: 108, def: 78, spd: 99 }, moves: ['f40a', 'f40b', 'f40c', 'f40d'],
     spec: { power: '478마력', accel: '0-100 4.1초', weight: '1,369kg' },
     desc: '엔초 페라리의 마지막 작품이자 창립 40주년 기념 모델. 튜브프레임에 Kevlar 차체, 등 뒤로 솟은 거대한 리어윙이 전설의 이름값을 한다.',
@@ -349,6 +349,152 @@ const CARS = [
     desc: '8.0 W16 쿼드 터보 1,500마력. 투톤 블루 차체를 가로지르는 C라인 하나로 하이퍼카의 기준을 다시 그렸다.',
     lore: ['험로 깊은 곳, 바위 그늘에서 엔진음이 낮게 울린다.', '투톤 블루 차체의 C라인이 번뜩이자 흙먼지가 양옆으로 갈라졌다.'] ,
     sp: { sh: 'chi', b: '#1d4f9c', a: '#0d1b2e', g: '#141c28', wing: 1, lamp: 'rect', ride: 0, lg: 'chi' } },
+
+  /* ---------- 해안 지구에서 만나는 새 자동차 12종 ---------- */
+  { id: 'mx5', name: 'MX-5 (NA)', maker: '마쓰다', year: 1989, type: 'sport', grade: 'C', catch: 0.44,
+    stats: { hp: 50, atk: 56, def: 50, spd: 66 }, moves: ['s7', 's1', 's2', 's6'],
+    spec: { power: '120마력', accel: '0-100 8.5초', weight: '950kg' },
+    desc: '작고 가벼운 로드스터. 지붕을 열고 바람을 맞으며 달리는 즐거움을 되살린 차.',
+    sp: { sh: 'roadster', b: '#c8102e', a: '#1b1b1b', g: '#232a30', lamp: 'rect', ride: 0 } },
+
+  { id: 'golfgti', name: '골프 GTI (Mk2)', maker: '폭스바겐', year: 1986, type: 'classic', grade: 'B', catch: 0.36,
+    stats: { hp: 58, atk: 70, def: 60, spd: 70 }, moves: ['c1', 'c6', 'c5', 'c7'],
+    spec: { power: '139마력', accel: '0-100 8.4초', weight: '930kg' },
+    desc: '작은 해치백에 연료 분사와 단단한 서스펜션을 넣은 핫해치의 원조.',
+    sp: { sh: 'hatch', b: '#d24a2c', a: '#1b1b1b', g: '#232a30', lamp: 'rect', ride: 0, stripe: 1 } },
+
+  { id: 'lancerEvo', name: '란에보 에볼루션 VI', maker: '미쓰비시', year: 1999, type: 'offroad', grade: 'B', catch: 0.30,
+    stats: { hp: 63, atk: 78, def: 64, spd: 66 }, moves: ['o2', 'o1', 'o5', 'o4'],
+    spec: { power: '280마력', accel: '0-100 4.4초', weight: '1,360kg' },
+    desc: '4G63 터보와 전자식 4WD. 랠리의 먼지를 먹고 자란 일본의 마법 소년.',
+    sp: { sh: 'rally', b: '#d9dde2', a: '#c8102e', g: '#20262c', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'defender', name: '디펜더 90', maker: '랜드로버', year: 1990, type: 'offroad', grade: 'B', catch: 0.32,
+    stats: { hp: 66, atk: 66, def: 72, spd: 54 }, moves: ['o1', 'o2', 'o4', 'o3'],
+    spec: { power: '135마력', accel: '0-100 14.0초', weight: '1,700kg' },
+    desc: '영국 군용차에서 출발한 각진 4WD. 흙길이 아니면 어색할 정도로 투박하고 강하다.',
+    sp: { sh: 'box', b: '#7a8a5a', a: '#e8e6dc', g: '#232a30', rack: 1, ride: 2, lamp: 'round' } },
+
+  { id: 'm3e30', name: 'M3 (E30)', maker: 'BMW', year: 1989, type: 'classic', grade: 'A', catch: 0.18,
+    stats: { hp: 64, atk: 82, def: 64, spd: 78 }, moves: ['c7', 'c1', 'c4', 'c2'],
+    spec: { power: '235마력', accel: '0-100 6.5초', weight: '1,200kg' },
+    desc: 'DTM을 지배한 복서 테일의 전설. 레이스 규정 때문에 태어난 호몰로게이션 머신.',
+    sp: { sh: 'classic', b: '#e8eaee', a: '#c8102e', g: '#222831', wing: 1, lamp: 'rect', ride: 0, stripe: 1 } },
+
+  { id: 'impreza', name: '임프레자 22B STi', maker: '스바루', year: 1998, type: 'offroad', grade: 'A', catch: 0.16,
+    stats: { hp: 68, atk: 84, def: 70, spd: 68 }, moves: ['o1', 'o2', 'o5', 'o4'],
+    spec: { power: '280마력', accel: '0-100 4.5초', weight: '1,270kg' },
+    desc: 'WRC 우승 기념 400대 한정. 와이드 펜더와 금색 휠이 상징인 랠리 레전드.',
+    sp: { sh: 'rally', b: '#1f4fb0', a: '#e9c45c', g: '#1b2a3c', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'rx7', name: 'RX-7 (FD3S)', maker: '마쓰다', year: 1992, type: 'sport', grade: 'A', catch: 0.20,
+    stats: { hp: 60, atk: 83, def: 60, spd: 82 }, moves: ['s1', 's7', 's2', 's3'],
+    spec: { power: '255마력', accel: '0-100 5.3초', weight: '1,270kg' },
+    desc: '1.3리터 로터리 트윈터보 13B. 작은 배기량으로 255마력을 뽑아낸 유려한 몸.',
+    sp: { sh: 'wedge', b: '#f2c21a', a: '#1b1b1d', g: '#232a30', wing: 1, lamp: 'popup', ride: 0 } },
+
+  { id: 'skyline', name: '스카이라인 GT-R (R34)', maker: '닛산', year: 1999, type: 'sport', grade: 'A', catch: 0.20,
+    stats: { hp: 62, atk: 84, def: 64, spd: 78 }, moves: ['s2', 's5', 's1', 's6'],
+    spec: { power: '280마력', accel: '0-100 4.9초', weight: '1,560kg' },
+    desc: '직렬 6기통 트윈터보 RB26. 90년대 일본 스포츠카 황금기의 왕좌에 앉은 전설이다.',
+    sp: { sh: 'sedan', b: '#5c7fb8', a: '#e8e6dc', g: '#1f2a36', wing: 2, lamp: 'rect', ride: 0 } },
+
+  { id: 'models', name: '모델 S 플래드', maker: '테슬라', year: 2021, type: 'ev', grade: 'A', catch: 0.18,
+    stats: { hp: 70, atk: 92, def: 66, spd: 78 }, moves: ['e2', 'e3', 'e4', 'e1'],
+    spec: { power: '1,020마력', accel: '0-100 2.1초', weight: '2,162kg' },
+    desc: '트라이모터로 1,000마력을 넘긴 전동 세단. 조용한데도 소름 돋게 빠르다.',
+    sp: { sh: 'sedan', b: '#cfd3d8', a: '#1b1d22', g: '#1c2630', lamp: 'rect', ride: 0 } },
+
+  { id: 'testarossa', name: '테스타로사', maker: '페라리', year: 1984, type: 'classic', grade: 'S', catch: 0.12,
+    stats: { hp: 78, atk: 98, def: 72, spd: 88 }, moves: ['c7', 'c2', 'c3', 'c5'],
+    spec: { power: '390마력', accel: '0-100 5.8초', weight: '1,506kg' },
+    desc: '옆구리를 가로지른 긴 스트레이크와 플랫-12. 80년대를 풍미한 빨간 열풍.',
+    sp: { sh: 'wedge', b: '#c8102e', a: '#1b1b1b', g: '#1f1a1c', lamp: 'popup', ride: 0 } },
+
+  { id: 'diablo', name: '디아블로', maker: '람보르기니', year: 1990, type: 'sport', grade: 'S', catch: 0.11,
+    stats: { hp: 78, atk: 100, def: 74, spd: 90 }, moves: ['s3', 's5', 's2', 's4'],
+    spec: { power: '492마력', accel: '0-100 4.1초', weight: '1,576kg' },
+    desc: '쿤타치의 뒤를 이은 V12 플래그십. 쐐기형 실루엣의 정점을 찍은 90년대 아이콘.',
+    sp: { sh: 'wedge', b: '#f2c21a', a: '#1b1b1b', g: '#1f2228', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'lfA', name: 'LFA', maker: '렉서스', year: 2010, type: 'sport', grade: 'S', catch: 0.12,
+    stats: { hp: 76, atk: 100, def: 72, spd: 90 }, moves: ['s1', 's3', 's5', 's4'],
+    spec: { power: '560마력', accel: '0-100 3.7초', weight: '1,480kg' },
+    desc: '4.8리터 V10의 섬세한 하울링. 도요타가 10년을 들여 만든 한정 슈퍼카.',
+    sp: { sh: 'wedge', b: '#e8eaee', a: '#1b1b1b', g: '#212730', wing: 1, lamp: 'rect', ride: 0 } },
+
+  /* ---------- 월드 그랑프리에서 만나는 새 자동차 12종 ---------- */
+  { id: 'db5', name: 'DB5', maker: '애스턴 마틴', year: 1963, type: 'classic', grade: 'B', catch: 0.34,
+    stats: { hp: 58, atk: 67, def: 58, spd: 72 }, moves: ['c1', 'c6', 'c5', 'c2'],
+    spec: { power: '282마력', accel: '0-100 8.0초', weight: '1,465kg' },
+    desc: '영국 스파이 영화의 대명사. 매끈한 알루미늄 차체 안에 숨겨진 장치들이 가득하다는 소문.',
+    sp: { sh: 'classic', b: '#9aa4a0', a: '#1b1b1b', g: '#1e2428', lamp: 'round', ride: 0 } },
+
+  { id: '2000gt', name: '2000GT', maker: '도요타', year: 1967, type: 'classic', grade: 'B', catch: 0.32,
+    stats: { hp: 58, atk: 68, def: 58, spd: 72 }, moves: ['c6', 'c1', 'c5', 'c7'],
+    spec: { power: '150마력', accel: '0-100 8.6초', weight: '1,120kg' },
+    desc: '일본 최초의 슈퍼카라 불리는 아름다운 클래식. 낮은 보닛과 직렬 6기통의 고음이 매력이다.',
+    sp: { sh: 'classic', b: '#f4f1e8', a: '#c84a2a', g: '#232a30', lamp: 'round', ride: 0 } },
+
+  { id: '190e', name: '190E 2.5-16 에볼루션 II', maker: '벤츠', year: 1990, type: 'classic', grade: 'B', catch: 0.30,
+    stats: { hp: 60, atk: 70, def: 64, spd: 68 }, moves: ['c7', 'c1', 'c4', 'c5'],
+    spec: { power: '235마력', accel: '0-100 6.8초', weight: '1,340kg' },
+    desc: 'DTM을 위해 만든 세단. 거대한 리어윙과 넓어진 펜더가 정통 독일 투어링카의 자태다.',
+    sp: { sh: 'classic', b: '#2a2e34', a: '#d8dce0', g: '#1a1f24', wing: 2, lamp: 'rect', ride: 0 } },
+
+  { id: 'viper', name: '바이퍼 GTS', maker: '닷지', year: 1996, type: 'muscle', grade: 'A', catch: 0.20,
+    stats: { hp: 68, atk: 88, def: 62, spd: 70 }, moves: ['m1', 'm3', 'm2', 'm5'],
+    spec: { power: '450마력', accel: '0-100 4.4초', weight: '1,560kg' },
+    desc: '8.0리터 V10을 얹은 뱀처럼 낮은 머슬카. 전자 장치 없이 운전자의 손만 믿는다.',
+    sp: { sh: 'wedge', b: '#1f4fb0', a: '#e8eef4', g: '#1a2230', stripe: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'silvia', name: '실비아 스펙 R (S15)', maker: '닛산', year: 1999, type: 'sport', grade: 'B', catch: 0.32,
+    stats: { hp: 58, atk: 72, def: 60, spd: 72 }, moves: ['s2', 's7', 's1', 's6'],
+    spec: { power: '250마력', accel: '0-100 5.5초', weight: '1,240kg' },
+    desc: '드리프트의 대명사. 가볍게 흐르는 리어와 SR20 터보가 산길을 좋아한다.',
+    sp: { sh: 'muscle', b: '#e8ecf0', a: '#2a4a8a', g: '#20262c', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'gr86', name: 'GR86', maker: '도요타', year: 2021, type: 'sport', grade: 'B', catch: 0.32,
+    stats: { hp: 58, atk: 72, def: 62, spd: 68 }, moves: ['s7', 's1', 's2', 's4'],
+    spec: { power: '235마력', accel: '0-100 6.3초', weight: '1,270kg' },
+    desc: '가볍고 균형 잡힌 후륜구동 쿠페. 큰 힘보다 운전하는 즐거움을 알려 주는 차.',
+    sp: { sh: 'muscle', b: '#e85a2a', a: '#1b1b1b', g: '#222831', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'c8', name: '콜벳 C8 스팅레이', maker: '쉐보레', year: 2020, type: 'sport', grade: 'A', catch: 0.20,
+    stats: { hp: 66, atk: 86, def: 66, spd: 76 }, moves: ['s1', 's2', 's4', 's3'],
+    spec: { power: '495마력', accel: '0-100 3.0초', weight: '1,530kg' },
+    desc: '60년 만에 엔진을 뒤로 옮긴 아메리칸 스포츠카. 가격을 생각하면 믿기지 않는 성능.',
+    sp: { sh: 'wedge', b: '#f2c21a', a: '#1b1b1b', g: '#20242a', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'veyron', name: '베이론 16.4', maker: '부가티', year: 2005, type: 'sport', grade: 'S', catch: 0.10,
+    stats: { hp: 82, atk: 100, def: 76, spd: 86 }, moves: ['s3', 's5', 's4', 's2'],
+    spec: { power: '1,001마력', accel: '0-100 2.5초', weight: '1,888kg' },
+    desc: 'W16 쿼드 터보로 1,000마력 시대를 연 차. 시속 400km로 달리기 위해 타이어부터 다시 만들었다.',
+    sp: { sh: 'wedge', b: '#2a3a5a', a: '#1c2534', g: '#1a2029', half: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'p918', name: '918 스파이더', maker: '포르쉐', year: 2013, type: 'sport', grade: 'S', catch: 0.12,
+    stats: { hp: 76, atk: 96, def: 76, spd: 92 }, moves: ['s1', 's3', 's5', 's4'],
+    spec: { power: '887마력', accel: '0-100 2.6초', weight: '1,674kg' },
+    desc: 'V8 엔진에 두 개의 전기 모터를 더한 하이브리드 하이퍼카. 뉘르부르크링을 7분 벽 안에 넣었다.',
+    sp: { sh: 'wedge', b: '#e8eef2', a: '#d0d8e0', g: '#1d2630', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'enzo', name: '엔초 페라리', maker: '페라리', year: 2002, type: 'sport', grade: 'S', catch: 0.10,
+    stats: { hp: 78, atk: 98, def: 74, spd: 92 }, moves: ['s3', 's5', 's2', 's4'],
+    spec: { power: '660마력', accel: '0-100 3.7초', weight: '1,365kg' },
+    desc: 'F40의 뒤를 이은 V12 페라리의 정점. F1 기술과 카본 모노코크를 담은 창립 55주년 기념작.',
+    sp: { sh: 'wedge', b: '#c8102e', a: '#1b1b1b', g: '#1a1416', wing: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'fordgt', name: '포드 GT (2017)', maker: '포드', year: 2017, type: 'sport', grade: 'S', catch: 0.12,
+    stats: { hp: 76, atk: 98, def: 72, spd: 92 }, moves: ['s2', 's5', 's1', 's4'],
+    spec: { power: '647마력', accel: '0-100 2.9초', weight: '1,385kg' },
+    desc: '르망 50주년 기념으로 돌아온 미드십 슈퍼카. 날렵한 비행기 같은 차체와 3.5 V6 트윈터보.',
+    sp: { sh: 'wedge', b: '#2b6fd0', a: '#e8eef4', g: '#1b222c', wing: 1, stripe: 1, lamp: 'rect', ride: 0 } },
+
+  { id: 'senna', name: '맥라렌 세나', maker: '맥라렌', year: 2018, type: 'sport', grade: 'S', catch: 0.11,
+    stats: { hp: 78, atk: 100, def: 74, spd: 90 }, moves: ['s3', 's5', 's2', 's4'],
+    spec: { power: '800마력', accel: '0-100 2.8초', weight: '1,198kg' },
+    desc: 'F1 전설 아일턴 세나의 이름을 딴 트랙 전용 슈퍼카. 거대한 리어윙과 다운포스로 길을 붙잡는다.',
+    sp: { sh: 'wedge', b: '#f26b1d', a: '#1b1b1b', g: '#202227', wing: 2, lamp: 'rect', ride: 0 } },
 ];
 
 const CARS_BY_ID = {};
@@ -358,7 +504,7 @@ const LEGEND_IDS = CARS.filter(c => c.legend).map(c => c.id);
 const LEGEND_COUNT = LEGEND_IDS.length;
 
 /* ---------------- 트레이너 & 스토리 전투 ----------------
-   badge: 획득 배지 키 / boss: 긴장 BGM / again: 재대결 대사
+   badge: 획득 트로피 키 / boss: 긴장 BGM / again: 재대결 대사
 */
 const TRAINERS = {
   rival1: {
@@ -370,7 +516,7 @@ const TRAINERS = {
   },
   rival2: {
     name: '라이벌 준', prize: 1200,
-    intro: ['왔구나. 배지 하나 땄다며?', '나도 그동안 놀지 않았어. 이번엔 진짜다!'],
+    intro: ['왔구나. 트로피 하나 땄다며?', '나도 그동안 놀지 않았어. 이번엔 진짜다!'],
     out: ['또 졌네… 근데 이상하게 기분이 좋아.', '너랑 붙으면 내 차가 조금씩 빨라지는 것 같아.'],
     again: ['한 번 더? 좋아, 붙자!'],
     team: [
@@ -394,8 +540,8 @@ const TRAINERS = {
   },
   leaderRoute: {
     name: '국도 관장 광수', prize: 1200, badge: 'Route',
-    intro: ['소문은 들었네. 조무래기를 쫓아냈다지.', '배지는 실력 있는 자에게만 준다네. 준비됐나?'],
-    out: ['좋은 주행이었네. 국도 배지를 받게.', '다음은 서킷이야. 태훈이가 요즘 신경이 곤두서 있지.'],
+    intro: ['소문은 들었네. 조무래기를 쫓아냈다지.', '트로피는 실력 있는 자에게만 준다네. 준비됐나?'],
+    out: ['좋은 주행이었네. 국도 트로피를 받게.', '다음은 서킷이야. 태훈이가 요즘 신경이 곤두서 있지.'],
     again: ['또 겨뤄 보겠나? 좋지.'],
     team: [{ id: 'pony', lv: 9 }, { id: 'ae86', lv: 10 }],
   },
@@ -408,8 +554,8 @@ const TRAINERS = {
   },
   leaderCircuit: {
     name: '서킷 관장 태훈', prize: 2000, badge: 'Circuit',
-    intro: ['입구를 치워 줘서 고맙다. 관중석이 조용해져서 속이 꽉 막혔거든.', '먼저 내 배지를 가져가 봐. 나도 만만치 않아.'],
-    out: ['서킷 배지다. 트랙을 이해하는 주행이었어.', '다음은 험로야. 민수에게도 소식이 갔을 거야.'],
+    intro: ['입구를 치워 줘서 고맙다. 관중석이 조용해져서 속이 꽉 막혔거든.', '먼저 내 트로피를 가져가 봐. 나도 만만치 않아.'],
+    out: ['서킷 트로피다. 트랙을 이해하는 주행이었어.', '다음은 험로야. 민수에게도 소식이 갔을 거야.'],
     again: ['트랙은 언제나 열려 있지. 다시 달려 볼까.'],
     team: [{ id: 'avanteN', lv: 16 }, { id: 'stinger', lv: 17 }, { id: 'nsx', lv: 18 }],
   },
@@ -422,24 +568,24 @@ const TRAINERS = {
   },
   leaderOffroad: {
     name: '험로 관장 민수', prize: 2400, badge: 'Offroad',
-    intro: ['이 진흙밭을 지나온 것만으로도 인정이다.', '배지를 걸고 붙자. 흙 묻는 건 미안해.'],
-    out: ['험로 배지다. 이제 세 개. 챔피언 서킷에 들어갈 자격이 생겼어.', '차신은 무패지만, 짐승이 아니야. 사람이야.'],
+    intro: ['이 진흙밭을 지나온 것만으로도 인정이다.', '트로피를 걸고 붙자. 흙 묻는 건 미안해.'],
+    out: ['험로 트로피다. 이제 세 개. 챔피언 서킷에 들어갈 자격이 생겼어.', '차신은 무패지만, 짐승이 아니야. 사람이야.'],
     again: ['흙길은 다시 와도 흙길이지. 좋아, 붙자.'],
     team: [{ id: 'galloper', lv: 22 }, { id: 'g63', lv: 23 }, { id: 'landcruiser', lv: 24 }],
   },
   bossPiston: {
     name: '두목 피스톤', prize: 3000, boss: true,
-    intro: ['세 개의 배지를 모아서 여기까지 왔군.', '세 대의 심장을 내게 넘겨라. 그럼 아무도 가본 적 없는 속도를 주지.'],
+    intro: ['세 개의 트로피를 모아서 여기까지 왔군.', '세 대의 심장을 내게 넘겨라. 그럼 아무도 가본 적 없는 속도를 주지.'],
     out: ['…진짜로 멈추는군.', '좋다. 클래식차들을 돌려주겠다. 원하는 사람들 곁으로.'],
     again: ['아직 내 컬렉션이 그립나?'],
     team: [{ id: 'challenger', lv: 26 }, { id: 'amggt', lv: 27 }, { id: 'svj', lv: 29 }],
   },
   champ: {
     name: '챔피언 차신', prize: 6000, boss: true,
-    intro: ['…드디어 왔군.', '세 대의 심장을 지킨 주행이었다. 이 서킷의 마지막 상대는 나다. 마지막 행운을 빈다.'],
+    intro: ['…드디어 왔군.', '네 개의 트로피를 모은 주행이었다. 이 서킷의 마지막 상대는 나다. 마지막 행운을 빈다.'],
     out: ['…완벽한 주행이었다.', '너는 이제 챔피언이다.'],
     again: ['챔피언 자리는 아직 따뜻하다. 다시 겨뤄 보겠나?'],
-    team: [{ id: 'gt40', lv: 31 }, { id: 'amggt', lv: 32 }, { id: 'svj', lv: 34 }],
+    team: [{ id: 'gt40', lv: 37 }, { id: 'amggt', lv: 38 }, { id: 'svj', lv: 40 }],
   },
   legendMaster: {
     name: '차박사', prize: 12000, boss: true,
@@ -448,6 +594,82 @@ const TRAINERS = {
     again: ['또 달려 보겠나? 이번엔 내가 다를 걸세.'],
     team: [{ id: 'f40', lv: 38 }, { id: 'mclarenf1', lv: 40 }, { id: 'chiron', lv: 42 }],
   },
+
+  /* ---------- CH.7 해안의 도전장 ---------- */
+  leaderCoast: {
+    name: '항구 관장 해랑', prize: 4200, badge: 'Coast',
+    intro: ['바다가 부른 손님이구나. 국도·서킷·험로를 모두 이긴 주행이라지.', '이 항구의 바람은 빠른 차만 통과시켜. 내 해안 트로피를 걸고 붙어 보자.'],
+    out: ['…바람을 읽는 주행이었어. 해안 트로피를 받아 가.', '이 부두엔 아직 네가 만나야 할 친구가 남아 있어.'],
+    again: ['바람이 또 바뀌었네. 한 번 더 달려 볼까?'],
+    team: [{ id: 'mx5', lv: 30 }, { id: 'rx7', lv: 32 }, { id: 'skyline', lv: 34 }],
+  },
+  rivalSea: {
+    name: '라이벌 준', prize: 5200, boss: true,
+    intro: ['…왔구나. 나도 이 바다까지 따라왔어.', '세 관장을 모두 이겼다며? 나는 여기서 바람을 이기려고 달렸어.', '마지막이야. 네가 제일 아끼는 자동차로 붙어 보자!'],
+    out: ['…역시 강하네. 이번에도 내가 졌어.', '근데 이상하지? 지는 게 이렇게 시원한 건 처음이야.'],
+    again: ['한 번 더? 좋아, 바람아 불어라!'],
+    team: [{ id: 'impreza', lv: 35 }, { id: 'm3e30', lv: 36 }, { id: 'testarossa', lv: 38 }],
+  },
+
+  /* ---------- CH.8 월드 그랑프리 ---------- */
+  gpMonaco: {
+    name: '모나코 챔피언 샤를', prize: 6000,
+    intro: ['아, 소문의 주행자. 해안의 마스터가 몬테카를로까지 왔군.', '이 거리는 1미터도 방심하면 벽이야. 관광객처럼 구경하다간 못 나가.'],
+    out: ['…멋진 라인이다. 몬테카를로의 벽도 널 비켜 갔군.', '모나코 그랑프리 트로피를 받아 가.'],
+    again: ['한 바퀴 더? 좋지. 이번엔 벽을 더 좁혀 볼까.'],
+    team: [{ id: 'testarossa', lv: 42 }, { id: 'enzo', lv: 44 }, { id: 'diablo', lv: 45 }],
+  },
+  gpNurburg: {
+    name: '뉘르부르크 챔피언 한스', prize: 6000,
+    intro: ['여기가 그린 헬이야. 20km가 넘는 숲길, 코너는 수백 개지.', '이 길을 제대로 달린 사람은 평생 잊지 못하지.'],
+    out: ['…해냈군. 숲이 자네 편을 들어줬어.', '뉘르부르크링 그랑프리 트로피를 받아 가게.'],
+    again: ['또 달려 볼까? 안개는 내가 조금 걷어 두지.'],
+    team: [{ id: 'm3e30', lv: 41 }, { id: '190e', lv: 42 }, { id: 'gt3rs', lv: 45 }],
+  },
+  gpTokyo: {
+    name: '도쿄 챔피언 렌', prize: 6000,
+    intro: ['시부야의 스크램블, 밤의 고속도로… 도쿄의 길은 빛으로 가득하지.', '그 빛을 읽는 자만이 여기서 앞설 수 있어.'],
+    out: ['…빛을 다 읽었네. 네온이 널 따라온 것 같아.', '도쿄 그랑프리 트로피, 받아.'],
+    again: ['한 번 더? 좋아, 밤의 질주를 시작하지.'],
+    team: [{ id: 'silvia', lv: 41 }, { id: 'rx7', lv: 43 }, { id: 'skyline', lv: 45 }],
+  },
+  gpVegas: {
+    name: '라스베이거스 챔피언 잭', prize: 6000,
+    intro: ['웰컴 투 라스베이거스! 이 거리에선 베팅이 곧 엑셀이야.', '한 판에 걸겠어? 아니면 끝까지 버티겠어?'],
+    out: ['…하, 전원을 다 걸었는데 나왔네.', '라스베이거스 그랑프리 트로피, 가져가!'],
+    again: ['한 판 더? 좋아, 베팅은 언제나 환영이지.'],
+    team: [{ id: 'viper', lv: 41 }, { id: 'c8', lv: 43 }, { id: 'fordgt', lv: 45 }],
+  },
+  gpWorld: {
+    name: '세계 챔피언 슈마허', prize: 15000, boss: true,
+    intro: ['트로피 네 개를 모두 모았다고? …대단한 주행이군.', '나는 일곱 번 세계 챔피언에 올랐다. 세계의 모든 트랙이 내 이름을 기억하지.', '마지막으로 묻겠다. 가장 완벽한 한 랩은 어디에서 나온다고 생각하나?'],
+    out: ['…답은 매일의 완벽한 한 랩이 쌓여 만들어진다는 것이군. 나와는 달라도 좋다.', '네 개의 트로피, 그리고 나를 넘어선 주행 — 오늘부터 자네가 세계 챔피언이다.'],
+    again: ['한 번 더? 좋다. 세계의 마지막 주행을 함께 하지.'],
+    team: [{ id: 'enzo', lv: 47 }, { id: 'veyron', lv: 48 }, { id: 'chiron', lv: 50 }],
+  },
+
+  /* ---------- 전설의 카 시험 (히든 에피소드 보스) ---------- */
+  trialF40: {
+    name: 'F40의 그림자', prize: 2000, boss: true,
+    intro: ['…안개가 붉게 물들었다.', '전설을 좇는 자여, 그 이름에 걸맞은 주행인지 보여라.'],
+    out: ['…좋다. 붉은 유령이 길을 열었다.'],
+    again: ['…또 왔나.'],
+    team: [{ id: '911rs', lv: 28 }, { id: 'miura', lv: 29 }],
+  },
+  trialMclaren: {
+    name: '피트의 유령', prize: 2600, boss: true,
+    intro: ['3번 피트의 불이 하나둘 켜진다.', '20년 전 기록을 깨러 온 자여 — 먼저 나를 넘어라.'],
+    out: ['…기록이 갱신됐군. 저 문 너머에서 기다리고 있다.'],
+    again: ['…또 달려 보겠나.'],
+    team: [{ id: 'gt40', lv: 35 }, { id: 'countach', lv: 36 }],
+  },
+  trialChiron: {
+    name: '블랙피스톤 잔당대장', prize: 3500, boss: true,
+    intro: ['큭, 이 푸른 차는 우리가 먼저 찾았다!', '두목님의 야망을 위해 — 이 트랙을 열어 줄 수 없다!'],
+    out: ['…두목님, 죄송합니다… 잔당은 여기서 물러나겠습니다.'],
+    again: ['…아직 포기하지 않았다!'],
+    team: [{ id: 'challenger', lv: 38 }, { id: 'fordgt', lv: 40 }, { id: 'senna', lv: 42 }],
+  },
 };
 
-const BADGE_NAMES = { Route: '국도 배지', Circuit: '서킷 배지', Offroad: '험로 배지' };
+const BADGE_NAMES = { Route: '국도 트로피', Circuit: '서킷 트로피', Offroad: '험로 트로피', Coast: '해안 트로피' };

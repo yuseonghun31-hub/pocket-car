@@ -10,29 +10,76 @@ const STAGES = [
   { id: 'gang1Done', chapter: 2, title: '국도 풀숲의 검은 그림자', where: '국도 풀숲',
     text: '동쪽 길목을 막은 블랙피스톤 조무래기를 쫓아내라', npc: 'gang1' },
   { id: 'badgeRoute', chapter: 2, title: '국도 풀숲의 검은 그림자', where: '국도 풀숲',
-    text: '국도 관장 광수에게 도전해 국도 배지를 얻어라', npc: 'leaderRoute' },
+    text: '국도 관장 광수에게 도전해 국도 트로피를 얻어라', npc: 'leaderRoute' },
   { id: 'gangSparkDone', chapter: 3, title: '서킷의 스파크', where: '서킷 · 고속도로',
     text: '서킷 입구를 막은 간부 스파크를 쫓아내라', npc: 'gangSpark' },
   { id: 'badgeCircuit', chapter: 3, title: '서킷의 스파크', where: '서킷 · 고속도로',
-    text: '서킷 관장 태훈에게 도전해 서킷 배지를 얻어라', npc: 'leaderCircuit' },
+    text: '서킷 관장 태훈에게 도전해 서킷 트로피를 얻어라', npc: 'leaderCircuit' },
   { id: 'gangDozeDone', chapter: 4, title: '험로의 불도저', where: '험로 · 오프로드',
     text: '험로를 막은 간부 불도저를 막아라', npc: 'gangDoze' },
   { id: 'badgeOffroad', chapter: 4, title: '험로의 불도저', where: '험로 · 오프로드',
-    text: '험로 관장 민수에게 도전해 험로 배지를 얻어라', npc: 'leaderOffroad' },
+    text: '험로 관장 민수에게 도전해 험로 트로피를 얻어라', npc: 'leaderOffroad' },
   { id: 'bossDone', chapter: 5, title: '챔피언 서킷', where: '챔피언 서킷',
     text: '챔피언 서킷에서 두목 피스톤을 막아라', npc: 'bossPiston' },
-  { id: 'champDone', chapter: 5, title: '챔피언 서킷', where: '챔피언 서킷',
+  { id: 'coastLetter', chapter: 6, title: '해안의 도전장', where: '모터 타운 남쪽', npc: null,
+    text: '모터 타운 남쪽 출구로 나가 해안 국도를 지나 선셋 하버로 가라' },
+  { id: 'badgeCoast', chapter: 6, title: '해안의 도전장', where: '선셋 하버', npc: 'leaderCoast',
+    text: '항구 관장 해랑에게 도전해 해안 트로피를 얻어라' },
+  { id: 'rivalSeaDone', chapter: 6, title: '썬셋 로드의 마지막 주행', where: '선셋 하버 부두', npc: 'rivalSea',
+    text: '부두에서 기다리는 라이벌 준과 마지막 승부를 치러라' },
+  { id: 'champDone', chapter: 7, title: '챔피언 서킷', where: '챔피언 서킷',
     text: '챔피언 차신에게 도전하라', npc: 'champ' },
-  { id: 'ending', chapter: 5, title: '포켓카 마스터', where: '전국',
-    text: '도감을 완성하고 전당등록을 노려라', npc: null },
-  { id: 'legendHunt', chapter: 6, title: '전설의 심장', where: '국도 · 서킷 · 험로',
-    text: '전설의 카 3대의 ECU를 지켜라', npc: 'prof' },
-  { id: 'masterDone', chapter: 6, title: '전설 마스터', where: '챔피언 서킷',
-    text: '차박사의 히든 최종전에서 승리하라', npc: 'legendMaster' },
+  { id: 'ending', chapter: 7, title: '포켓카 마스터', where: '전국',
+    text: '전당등록을 노려라', npc: null },
 ];
 
 const LEGEND_ORDER = ['f40', 'mclarenf1', 'chiron'];
 const CLUE_KEYS = { f40: 'clueF40', mclarenf1: 'clueMcl', chiron: 'clueChi' };
+
+
+/* ---------------- CH.8 월드 그랑프리 (해안의 마스터 이후) ---------------- */
+const GP_KEYS = ['gpMonaco', 'gpNurburg', 'gpTokyo', 'gpVegas'];
+const GP_OPTIONS = [
+  { label: '모나코 · 몬테카를로' },
+  { label: '독일 · 뉘르부르크링' },
+  { label: '일본 · 도쿄 시부야' },
+  { label: '미국 · 라스베이거스' },
+];
+const GP_DESTS = [
+  { to: 'monaco', x: 1, y: 12, dir: 'right' },
+  { to: 'nurburg', x: 1, y: 13, dir: 'right' },
+  { to: 'tokyo', x: 1, y: 12, dir: 'right' },
+  { to: 'vegas', x: 1, y: 12, dir: 'right' },
+];
+const GP_TROPHY_NAMES = { gpMonaco: '모나코', gpNurburg: '뉘르부르크', gpTokyo: '도쿄', gpVegas: '라스베이거스' };
+const BADGE_KEYS = ['Route', 'Circuit', 'Offroad', 'Coast'];
+const GP_STAGES = [
+  { id: 'gpStart', chapter: 8, title: '월드 그랑프리', where: '선셋 하버 부두',
+    text: '선셋 하버 부두의 월드 투어 데스크에서 세계 무대에 도전하라' },
+  { id: 'gpTour', chapter: 8, title: '월드 그랑프리', where: '모나코 · 뉘르부르크링 · 도쿄 · 라스베이거스',
+    text: '그랑프리 챔피언을 꺾고 세계 트로피를 모아라' },
+  { id: 'gpFinal', chapter: 9, title: '세계 챔피언', where: '선셋 하버',
+    text: '세계 챔피언 슈마허와 마지막 승부를 치러라' },
+];
+
+function domesticTrophies() { return BADGE_KEYS.filter(k => G.story['badge' + k]).length; }
+function gpTrophies() { return GP_KEYS.filter(k => G.story[k]).length; }
+function trophiesCount() { return domesticTrophies() + gpTrophies(); }
+
+function runWorldEnding() {
+  saveAll();
+  G.mode = 'ENDING';
+  UI.end = { phase: 'flash', t: 0, scroll: 0, kind: 'world' };
+  BGM.stop();
+  Snd.play('victory');
+}
+
+function checkGPAll() {
+  if (GP_KEYS.every(k => G.story[k]) && !G.story.gpAll) {
+    setStory('gpAll');
+    toast('그랑프리 트로피 4개 완성! 선셋 하버에 세계 챔피언이 나타났다', 3.2);
+  }
+}
 
 function legendsCaught() {
   return LEGEND_ORDER.filter(id => G.story['legend_' + id]).length;
@@ -47,24 +94,91 @@ function syncLegendFlags() {
   }
 }
 
-function objective() {
-  if (G.story.ending) {
-    if (!G.story.masterDone) {
-      const n = legendsCaught();
-      if (n < 3) {
-        const names = ['F40', '맥라렌 F1', '시론'];
-        const left = LEGEND_ORDER.filter(id => !G.story['legend_' + id]).map(id => names[LEGEND_ORDER.indexOf(id)]);
-        return { id: 'legendHunt', chapter: 6, title: '전설의 심장', where: '국도 · 서킷 · 험로',
-          text: `전설의 ECU ${n}/3 — 남은 전설: ${left.join(' · ')}`, npc: null };
+/* ---------------- 전설의 카 히든 에피소드 ----------------
+   세 마리 모두 스토리 단계에 맞춰 숨은 에피소드를 끝내야 모습을 드러낸다. */
+function legendUnlocked(id) {
+  if (id === 'f40') return !!G.story.bossDone && !!G.story.epF40;
+  if (id === 'mclarenf1') return !!G.story.badgeCoast && !!G.story.epMclaren;
+  if (id === 'chiron') return !!G.story.ending && !!G.story.epChiron;
+  return false;
+}
+
+const LEGEND_TRIAL = {
+  f40: {
+    tid: 'trialF40', name: 'F40의 그림자',
+    intro: ['…풀숲의 안개가 붉게 물들었다.', '전설을 좇는 자여, 그 이름에 걸맞은 주행인지 보여라.'],
+    out: ['…좋다. 붉은 유령이 길을 열었다.', '이제 진짜를 만날 자격이 생겼군.'],
+  },
+  mclarenf1: {
+    tid: 'trialMclaren', name: '피트의 유령',
+    intro: ['3번 피트의 불이 하나둘 켜진다.', '20년 전 기록을 깨러 온 자여 — 먼저 나를 넘어라.'],
+    out: ['…기록이 갱신됐군. 저 문 너머에서 기다리고 있다.'],
+  },
+  chiron: {
+    tid: 'trialChiron', name: '블랙피스톤 잔당대장',
+    intro: ['큭, 이 푸른 차는 우리가 먼저 찾았다!', '두목님의 야망을 위해 — 이 트랙을 열어 줄 수 없다!'],
+    out: ['…두목님, 죄송합니다… 잔당은 여기서 물러나겠습니다.'],
+  },
+};
+
+function runLegendTrial(id) {
+  const info = LEGEND_TRIAL[id];
+  if (!info) return;
+  G.scene = { id: 'legend' };
+  BGM.stop();
+  Snd.play('encounter');
+  flash('#ffe9a8', 0.35);
+  speak([{ name: info.name, expr: 'tense', lines: info.intro }], () => {
+    sceneBattle(info.tid, (res) => {
+      if (res === 'win') {
+        setStory('trial_' + id);
+        speak([{ name: info.name, lines: info.out }], () => { G.scene = null; runLegend(id); });
+      } else if (res === 'lose') {
+        speak([{ name: info.name, lines: ['…아직 전설은 너무 멀다. 정비하고 다시 오게.'] }]);
+      } else {
+        speak([{ name: info.name, lines: ['…전설은 그렇게 쉽게 주어지지 않는다.'] }]);
       }
-      return { id: 'masterDone', chapter: 6, title: '전설 마스터', where: '챔피언 서킷',
-        text: '챔피언 서킷에서 기다리는 차박사와 히든 최종전을 치러라', npc: 'legendMaster' };
-    }
-    return null;
+    });
+  });
+}
+
+/* 숨은 표식을 다 찾았을 때 전설의 에피소드가 열린다 */
+function afterSecretClaim(s) {
+  const eps = [
+    { key: 'epF40', label: '붉은 타이어 자국', ids: ['skidF40_1', 'skidF40_2', 'skidF40_3'],
+      lines: ['세 개의 붉은 타이어 자국이 하나로 이어진다.', '자국 끝, 국도 풀숲 북쪽에서 붉은 차체가 천천히 모습을 드러냈다!'] },
+    { key: 'epMclaren', label: '낡은 랩타임 기록', ids: ['pitRec_1', 'pitRec_2', 'pitRec_3'],
+      lines: ['세 장의 기록 쪽지가 한 장처럼 겹쳐진다.', '서킷 3번 피트의 문이 무거운 소리를 내며 열렸다. 어둠 속, 오렌지색 차체가!'] },
+    { key: 'epChiron', label: '검은 옷의 흔적', ids: ['chiMark_1', 'chiMark_2', 'chiMark_3'],
+      lines: ['검은 옷의 흔적이 하나의 장소를 가리킨다.', '험로 바위 그늘 — 블랙피스톤 잔당이 푸른 차 앞에 둘러서 있다!'] },
+  ];
+  const ep = eps.find(e => e.ids.includes(s.id));
+  if (!ep) return;
+  const n = ep.ids.filter(x => G.story['secret_' + x]).length;
+  if (n < 3) { toast(`${ep.label} ${n}/3`, 2.0); return; }
+  if (!G.story[ep.key]) {
+    setStory(ep.key);
+    speak([{ name: '???', lines: ep.lines }]);
   }
+}
+
+function objective() {
   for (const s of STAGES) {
-    if (s.id === 'legendHunt' || s.id === 'masterDone') continue;
     if (!G.story[s.id]) return s;
+  }
+  if (!G.story.ending) return null;
+  if (!G.story.gpStart) {
+    return { id: 'gpStart', chapter: 8, title: '월드 그랑프리', where: '선셋 하버 부두', npc: 'tourDesk',
+      text: '선셋 하버 부두의 월드 투어 데스크에서 세계 무대에 도전하라' };
+  }
+  const gpN = gpTrophies();
+  if (gpN < 4) {
+    return { id: 'gpTour', chapter: 8, title: '월드 그랑프리', where: '모나코 · 뉘르부르크링 · 도쿄 · 라스베이거스', npc: null,
+      text: `그랑프리 챔피언을 꺾고 세계 트로피를 모아라 (${gpN}/4)` };
+  }
+  if (!G.story.gpFinal) {
+    return { id: 'gpFinal', chapter: 9, title: '세계 챔피언', where: '선셋 하버', npc: 'worldChamp',
+      text: '선셋 하버에 나타난 세계 챔피언 슈마허와 마지막 승부를 치러라' };
   }
   return null;
 }
@@ -120,6 +234,7 @@ function speak(list, done) {
 
 /* ---------------- 스토리 지점(밟으면 발생) ---------------- */
 const STORY_SPOTS = {
+  town: { '16,22': 'coastLetter' },
   route1: { '31,13': 'gang1' },
   circuit: { '6,12': 'gangSpark', '10,21': 'rivalCrisis' },
   offroad: { '10,13': 'gangDoze' },
@@ -151,6 +266,18 @@ const SCENE_FLAG = {
   champ: 'champDone',
   legendMaster: 'masterDone',
   ending: 'ending',
+  coastLetter: 'coastLetter',
+  leaderCoast: 'badgeCoast',
+  rivalSea: 'rivalSeaDone',
+  tourDesk: null,
+  gpMonaco: 'gpMonaco',
+  gpNurburg: 'gpNurburg',
+  gpTokyo: 'gpTokyo',
+  gpVegas: 'gpVegas',
+  gpWorld: 'gpFinal',
+  hintF40: null,
+  hintMclaren: null,
+  hintChiron: null,
 };
 
 /* ---------------- 장면 정의 ---------------- */
@@ -199,6 +326,7 @@ function runLegend(id) {
     say(['지금은 싸울 자동차가 없다.', '정비소에서 파티를 회복하고 다시 오자.'], { name: '차박사' });
     return;
   }
+  if (!G.story['trial_' + id]) { runLegendTrial(id); return; }
   G.scene = { id: 'legend' };
   BGM.stop();
   Snd.play('encounter');
@@ -336,7 +464,7 @@ const SCENES = {
   /* ---------- CH.2 관장 광수 ---------- */
   leaderRoute() {
     if (!G.story.gang1Done) {
-      sceneSay(['동쪽 길목에 검은 옷 사내가 버티고 있네.', '먼저 그 소란을 정리해 주게. 그다음에 배지를 걸고 붙지.'], '국도 관장 광수');
+      sceneSay(['동쪽 길목에 검은 옷 사내가 버티고 있네.', '먼저 그 소란을 정리해 주게. 그다음에 트로피를 걸고 붙지.'], '국도 관장 광수');
       return;
     }
     speak([
@@ -354,7 +482,7 @@ const SCENES = {
           setStory('badgeRoute');
           speak([
             { name: '국도 관장 광수', lines: [
-              '좋은 주행이었네. 국도 배지를 받게.',
+              '좋은 주행이었네. 국도 트로피를 받게.',
               '다음은 서킷이야. 태훈이가 요즘 신경이 곤두서 있지.',
             ] },
             { name: '국도 관장 광수', expr: 'tense', lines: [
@@ -381,7 +509,7 @@ const SCENES = {
     }
     speak([
       { name: '라이벌 준', lines: [
-        '왔구나. 배지 하나 땄다며?',
+        '왔구나. 트로피 하나 땄다며?',
         '나도 그동안 놀지 않았어. 이번엔 진짜다!',
       ] },
     ], () => {
@@ -530,7 +658,7 @@ const SCENES = {
       ] },
       { name: '서킷 관장 태훈', expr: 'tense', lines: [
         '여기 피트 아래, 옛날 클래식차가 잠든 차고가 있어. 맥라렌 F1이 거기서 30년째 자고 있지.',
-        '그 차의 ECU를 노린 거야. 먼저 내 배지를 가져가 봐. 나도 만만치 않아.',
+        '그 차의 ECU를 노린 거야. 먼저 내 트로피를 가져가 봐. 나도 만만치 않아.',
       ] },
     ], () => {
       sceneBattle('leaderCircuit', (res) => {
@@ -538,7 +666,7 @@ const SCENES = {
           setStory('badgeCircuit');
           speak([
             { name: '서킷 관장 태훈', lines: [
-              '서킷 배지다. 트랙을 이해하는 주행이었어.',
+              '서킷 트로피다. 트랙을 이해하는 주행이었어.',
               '험로의 민수에게도 소식이 갔을 거야. 다음은 사륜구동의 세계다.',
               '불도저라는 녀석이 길을 막고 있다더군. 조심해.',
             ] },
@@ -601,7 +729,7 @@ const SCENES = {
       { name: '험로 관장 민수', expr: 'tense', lines: [
         '바위 그늘에 시론이 있어. 1,500마력의 심장을 가진 차가 흙먼지 속에 잠들어 있지.',
         '그 ECU가 마지막 조각이야. 놈들이 그걸 갖고 챔피언 서킷으로 갔어.',
-        '험로 배지를 걸고 붙자. 흙 묻는 건 미안해.',
+        '험로 트로피를 걸고 붙자. 흙 묻는 건 미안해.',
       ] },
     ], () => {
       sceneBattle('leaderOffroad', (res) => {
@@ -609,7 +737,7 @@ const SCENES = {
           setStory('badgeOffroad');
           speak([
             { name: '험로 관장 민수', lines: [
-              '험로 배지다. 이제 세 개. 챔피언 서킷에 들어갈 자격이 생겼어.',
+              '험로 트로피다. 이제 세 개. 챔피언 서킷에 들어갈 자격이 생겼어.',
               '두목 피스톤이 거기 있어. 그리고… 챔피언 차신도.',
             ] },
             { name: '험로 관장 민수', expr: 'tense', lines: [
@@ -627,12 +755,12 @@ const SCENES = {
   /* ---------- CH.5 두목 피스톤 : 거래 제안 ---------- */
   bossPiston() {
     if ((G.meta.badges || 0) < 3) {
-      sceneSay(['배지도 없이 여기까지?', '세 개를 모아 오면 그때 대화해 주지.'], '두목 피스톤', null, 'tense');
+      sceneSay(['트로피도 없이 여기까지?', '세 개를 모아 오면 그때 대화해 주지.'], '두목 피스톤', null, 'tense');
       return;
     }
     speak([
       { name: '두목 피스톤', expr: 'tense', lines: [
-        '세 개의 배지를 모아서 여기까지 왔군.',
+        '세 개의 트로피를 모아서 여기까지 왔군.',
         '나는 차를 사랑해서 모으는 게 아니야. 시간을 모으는 거야.',
         '세 대의 전설이 가진 심장 — F40의 연소 지도, 맥라렌의 흡기, 시론의 부스트 한계.',
       ] },
@@ -675,10 +803,14 @@ const SCENES = {
       sceneSay(['두목이 아직 갑판 위에 있군.', '그를 먼저 정리하고 오게.'], '챔피언 차신', null, 'tense');
       return;
     }
+    if (!G.story.rivalSeaDone) {
+      sceneSay(['…아직 자네 차례가 아니군.', '남쪽 바다, 선셋 하버의 도전장부터 마치고 오게.'], '챔피언 차신', null, 'tense');
+      return;
+    }
     speak([
       { name: '챔피언 차신', lines: [
         '…드디어 왔군.',
-        '세 개의 배지, 그리고 피스톤을 멈춘 주행. 세 대의 심장도 네가 지켰지.',
+        '네 개의 트로피, 그리고 피스톤을 멈춘 주행. 이 서킷의 주인이 될 자격은 충분하지.',
       ] },
       { name: '챔피언 차신', expr: 'tense', lines: [
         '나는 3년 동안 이 자리에 앉아 아무도 이기지 못하게 했다.',
@@ -753,7 +885,346 @@ const SCENES = {
     BGM.stop();
     Snd.play('victory');
   },
-};
+
+  /* ---------- CH.7 해안의 도전장: 남쪽 출구에서 ---------- */
+  coastLetter() {
+    if (!G.story.bossDone) return;   /* 두목 피스톤을 막기 전에는 아무 일도 일어나지 않는다 */
+    Snd.play('chapter');
+    speak([
+      { name: '차박사', lines: [
+        '잠깐, 자네. 남쪽 바다에서 편지가 왔네.',
+        '보낸 이는 선셋 하버의 항구 관장, 해랑.',
+      ] },
+      { name: '차박사', expr: 'tense', lines: [
+        '「바다를 지키는 자는 바람을 안다. 세 관장을 이긴 주행에게 도전장을 보낸다.」',
+        '남쪽 해안 국도를 따라가면 항구 마을이 나오지. 트로피를 하나 더 받아 볼 텐가?',
+      ] },
+    ], () => {
+      setStory('coastLetter');
+      objectiveToast();
+      Snd.play('chapter');
+    });
+  },
+
+  /* ---------- CH.7 항구 관장 해랑 ---------- */
+  leaderCoast() {
+    if (!G.story.coastLetter) {
+      sceneSay(['바다는 준비된 자만 부른다네. …준비가 되면 다시 오게.'], '항구 관장 해랑');
+      return;
+    }
+    speak([
+      { name: '항구 관장 해랑', lines: [
+        '바다가 부른 손님이구나. 국도·서킷·험로를 모두 이긴 주행이라지.',
+        '이 항구의 바람은 빠른 차만 통과시켜. 내 해안 트로피를 걸고 붙어 보자.',
+      ] },
+    ], () => {
+      sceneBattle('leaderCoast', (res) => {
+        if (res === 'win') {
+          setStory('badgeCoast');
+          speak([
+            { name: '항구 관장 해랑', lines: [
+              '…바람을 읽는 주행이었어. 해안 트로피를 받아 가.',
+              '이제 이 항구에도 네 이름이 기억될 거야.',
+            ] },
+            { name: '항구 관장 해랑', expr: 'tense', lines: [
+              '한 가지 더. 부두 끝에 너를 기다리는 친구가 있어.',
+              '자존심이 센 녀석이라구. 말을 걸어 봐.',
+            ] },
+          ], () => { objectiveToast(); Snd.play('badge'); });
+        } else {
+          speak([{ name: '항구 관장 해랑', lines: ['파도를 읽지 못하면 바람도 읽을 수 없지. 정비하고 다시 오렴.'] }]);
+        }
+      });
+    });
+  },
+
+  /* ---------- CH.7 부두의 라이벌 준 ---------- */
+  rivalSea() {
+    if (!G.story.badgeCoast) {
+      sceneSay(['…아직 네 차례가 아니야. 해안 트로피를 먼저 따 오라고.'], '라이벌 준');
+      return;
+    }
+    if (G.flags.tr_rivalSea) {
+      sceneSay(TRAINERS.rivalSea.again, '라이벌 준');
+      return;
+    }
+    speak([
+      { name: '라이벌 준', lines: [
+        '…왔구나. 나도 이 바다까지 따라왔어.',
+        '세 관장을 모두 이겼다며? 나는 여기서 바람을 이기려고 달렸어.',
+        '마지막이야. 네가 제일 아끼는 자동차로 붙어 보자!',
+      ] },
+    ], () => {
+      sceneBattle('rivalSea', (res) => {
+        if (res === 'win') {
+          setStory('rivalSeaDone');
+          G.meta.title = '해안의 마스터';
+          savePart('meta');
+          speak([
+            { name: '라이벌 준', lines: [
+              '…역시 강하네. 이번에도 내가 졌어.',
+              '근데 이상하지? 지는 게 이렇게 시원한 건 처음이야.',
+            ] },
+            { name: '라이벌 준', expr: 'win', lines: [
+              '다음엔 바다 너머에서 보자. 그때는 내가 이길 거야.',
+            ] },
+            { name: '차박사', lines: [
+              '바다까지 온 주행자여… 자네는 이제 ‘해안의 마스터’일세.',
+              '바다는 끝이 아니라 다음 길의 시작이라고, 해랑도 그랬다네.',
+            ] },
+          ], () => {
+            toast('칭호 획득 · 해안의 마스터', 3.4);
+            Snd.play('victory');
+            updateHUD();
+          });
+        } else if (res === 'lose') {
+          speak([{ name: '라이벌 준', lines: ['이번엔 내가 이겼다! …역시 바다는 넓구나.'] }]);
+        }
+      });
+    });
+  },
+
+  /* ---------- CH.8 월드 투어 데스크 ---------- */
+  tourDesk() {
+    const go = (i) => { G.scene = null; doWarp(GP_DESTS[i]); };
+    if (!G.story.gpStart) {
+      speak([
+        { name: '월드 투어 데스크', lines: [
+          '손님, 해안의 마스터시군요!',
+          '세계 그랑프리 초청장이 도착했습니다. 모나코, 뉘르부르크링, 도쿄, 라스베이거스 — 어느 곳이든 바로 떠날 수 있어요.',
+          '참, 요즘 블랙피스톤 잔당이 세계 트로피를 노리고 곳곳을 돌아다닌대요. 만나면 조심하세요.',
+        ] },
+      ], () => {
+        setStory('gpStart');
+        objectiveToast();
+        choose(['어느 대륙의 그랑프리로 떠날까요?'], GP_OPTIONS, { name: '월드 투어 데스크', onPick: go });
+      });
+    } else {
+      choose(['또 떠나실 건가요? 어디로 모실까요.'], GP_OPTIONS, { name: '월드 투어 데스크', onPick: go });
+    }
+  },
+
+  /* ---------- CH.8 모나코 그랑프리 ---------- */
+  gpMonaco() {
+    speak([
+      { name: '모나코 챔피언 샤를', lines: [
+        '아, 소문의 주행자. 해안의 마스터가 몬테카를로까지 왔군.',
+        '이 거리는 1미터도 방심하면 벽이야. 구경하다간 못 나가.',
+      ] },
+      { name: '모나코 챔피언 샤를', expr: 'tense', lines: [
+        '그랑프리 트로피가 걸려 있어. 한 바퀴, 내 차들과 달려 볼까?',
+      ] },
+    ], () => {
+      sceneBattle('gpMonaco', (res) => {
+        if (res === 'win') {
+          setStory('gpMonaco');
+          speak([
+            { name: '모나코 챔피언 샤를', lines: [
+              '…멋진 라인이다. 몬테카를로의 벽도 널 비켜 갔군.',
+              '모나코 그랑프리 트로피를 받아 가. 다음 대륙에서도 행운을 빌지.',
+            ] },
+          ], () => { checkGPAll(); objectiveToast(); Snd.play('badge'); });
+        } else {
+          speak([{ name: '모나코 챔피언 샤를', lines: ['코너에서 바깥으로 밀려났군. 벽을 너무 의식했어.'] }]);
+        }
+      });
+    });
+  },
+
+  /* ---------- CH.8 뉘르부르크링 ---------- */
+  gpNurburg() {
+    speak([
+      { name: '뉘르부르크 챔피언 한스', lines: [
+        '여기가 그린 헬이야. 20km가 넘는 숲길, 코너는 수백 개지.',
+        '이 길을 제대로 달린 사람은 평생 잊지 못하지.',
+      ] },
+      { name: '뉘르부르크 챔피언 한스', expr: 'tense', lines: [
+        '그랑프리 트로피, 여기 숲속에 숨겨 뒀다. 내 차들을 이겨야 받을 수 있어!',
+      ] },
+    ], () => {
+      sceneBattle('gpNurburg', (res) => {
+        if (res === 'win') {
+          setStory('gpNurburg');
+          speak([
+            { name: '뉘르부르크 챔피언 한스', lines: [
+              '…해냈군. 숲이 자네 편을 들어줬어.',
+              '뉘르부르크링 그랑프리 트로피를 받아 가게.',
+            ] },
+          ], () => { checkGPAll(); objectiveToast(); Snd.play('badge'); });
+        } else {
+          speak([{ name: '뉘르부르크 챔피언 한스', lines: ['안개에 길을 잃었군. 브레이크를 조금 일찍 밟게.'] }]);
+        }
+      });
+    });
+  },
+
+  /* ---------- CH.8 도쿄 그랑프리 ---------- */
+  gpTokyo() {
+    speak([
+      { name: '도쿄 챔피언 렌', lines: [
+        '시부야의 스크램블, 밤의 고속도로… 도쿄의 길은 빛으로 가득하지.',
+        '그 빛을 읽는 자만이 여기서 앞설 수 있어.',
+      ] },
+      { name: '도쿄 챔피언 렌', expr: 'tense', lines: [
+        '그랑프리 트로피가 갖고 싶어? 먼저 내 차들을 넘어 봐!',
+      ] },
+    ], () => {
+      sceneBattle('gpTokyo', (res) => {
+        if (res === 'win') {
+          setStory('gpTokyo');
+          speak([
+            { name: '도쿄 챔피언 렌', lines: [
+              '…빛을 다 읽었네. 네온이 널 따라온 것 같아.',
+              '도쿄 그랑프리 트로피, 받아.',
+            ] },
+          ], () => { checkGPAll(); objectiveToast(); Snd.play('badge'); });
+        } else {
+          speak([{ name: '도쿄 챔피언 렌', lines: ['빛에 눈이 멀었어. 다음엔 코너를 봐.'] }]);
+        }
+      });
+    });
+  },
+
+  /* ---------- CH.8 라스베이거스 그랑프리 ---------- */
+  gpVegas() {
+    speak([
+      { name: '라스베이거스 챔피언 잭', lines: [
+        '웰컴 투 라스베이거스! 이 거리에선 베팅이 곧 엑셀이야.',
+        '한 판에 걸겠어? 아니면 끝까지 버티겠어?',
+      ] },
+      { name: '라스베이거스 챔피언 잭', expr: 'tense', lines: [
+        '내 트로피는 공짜가 아니야. 내 차들하고 한 판 붙어!',
+      ] },
+    ], () => {
+      sceneBattle('gpVegas', (res) => {
+        if (res === 'win') {
+          setStory('gpVegas');
+          speak([
+            { name: '라스베이거스 챔피언 잭', lines: [
+              '…하, 전원을 다 걸었는데 나왔네.',
+              '라스베이거스 그랑프리 트로피, 가져가!',
+            ] },
+          ], () => { checkGPAll(); objectiveToast(); Snd.play('badge'); });
+        } else {
+          speak([{ name: '라스베이거스 챔피언 잭', lines: ['오늘은 운이 없었나 보군. 한 판 더 걸어?'] }]);
+        }
+      });
+    });
+  },
+
+  /* ---------- CH.8 세계 챔피언 슈마허 ---------- */
+  gpWorld() {
+    if (GP_KEYS.filter(k => G.story[k]).length < 4) {
+      sceneSay(['네 개의 트로피를 모두 모아 오면, 내가 기다리지.'], '세계 챔피언 슈마허');
+      return;
+    }
+    BGM.stop();
+    Snd.play('badge');
+    flash('#ffe9a8', 0.4);
+    speak([
+      { name: '세계 챔피언 슈마허', lines: [
+        '트로피 네 개를 모두 모았다고? …대단한 주행이군.',
+        '나는 일곱 번 세계 챔피언에 올랐다. 세계의 모든 트랙이 내 이름을 기억하지.',
+      ] },
+      { name: '세계 챔피언 슈마허', expr: 'tense', lines: [
+        '마지막으로 묻겠다. 가장 완벽한 한 랩은 어디에서 나온다고 생각하나?',
+        '…입으로 답하지 않아도 좋다. 달려서 보여 주게.',
+      ] },
+    ], () => {
+      sceneBattle('gpWorld', (res) => {
+        if (res === 'win') {
+          setStory('gpFinal');
+          G.meta.title = '세계 챔피언';
+          savePart('meta');
+          speak([
+            { name: '세계 챔피언 슈마허', expr: 'win', lines: [
+              '…답은 매일의 완벽한 한 랩이 쌓여 만들어진다는 것이군.',
+              '네 개의 트로피, 그리고 나를 넘어선 주행 — 오늘부터 자네가 세계 챔피언이다.',
+            ] },
+            { name: '차박사', lines: [
+              '해안 너머 세계까지… 자네는 정말 끝까지 가는군.',
+              '이제 전 세계가 자네 이름을 기억할 걸세.',
+            ] },
+          ], () => {
+            runWorldEnding();
+          });
+        } else {
+          speak([{ name: '세계 챔피언 슈마허', expr: 'tense', lines: ['아직 세계는 넓군. 정비하고 다시 오게.'] }]);
+        }
+      });
+    });
+  },
+  /* ---------- 전설의 카 힌트 NPC ---------- */
+  hintF40() {
+    if (G.story.epF40) {
+      sceneSay(['숲 북쪽 끝… 그 붉은 차가 기다리고 있을 거야.', '해안에 가기 전에 한번 붙어 보는 것도 좋겠군.'], '국도 트럭 기사');
+      return;
+    }
+    if (!G.story.bossDone) {
+      sceneSay(['…트럭 몰다가 들은 소문인데, 요즘 국도에 검은 옷들이 어슬렁거려서 말이야.', '좀 있다가 다시 얘기해 줄게.'], '국도 트럭 기사');
+      return;
+    }
+    if (!G.story.hintF40) {
+      setStory('hintF40');
+      speak([
+        { name: '국도 트럭 기사', lines: [
+          '아까도 풀숲 북쪽에서 붉은 차가 안개처럼 스쳐 갔어.',
+          '타이어 자국이 세 군데나 남아 있더군. 북서쪽 풀숲, 동쪽 숲길, 남쪽 언덕 아래.',
+          '세 자국을 다 찾으면, 그 유령이 모습을 드러낼지도 몰라.',
+        ] },
+      ], () => { toast('숨은 표식 3곳을 찾아보자', 2.4); });
+    } else {
+      sceneSay(['북서쪽 풀숲, 동쪽 숲길, 남쪽 언덕 아래… 붉은 타이어 자국 세 곳을 찾으면 돼.'], '국도 트럭 기사');
+    }
+  },
+
+  hintMclaren() {
+    if (G.story.epMclaren) {
+      sceneSay(['3번 피트 문은 이미 열려 있네. 안에서 기다리고 있겠지.'], '옛 피트지기');
+      return;
+    }
+    if (!G.story.badgeCoast) {
+      sceneSay(['…자네, 아직은 이 피트를 쓸 때가 아닌가 보군.', '해안의 바람을 만나고 나서 다시 오게.'], '옛 피트지기');
+      return;
+    }
+    if (!G.story.hintMclaren) {
+      setStory('hintMclaren');
+      speak([
+        { name: '옛 피트지기', lines: [
+          '저기 3번 피트가 20년 전부터 잠겨 있지.',
+          '그 안에 오렌지색 차가 묻혀 있다는 소문이야. 옛 기록 쪽지 세 장이 트랙 곳곳에 떨어져 있지.',
+          '북쪽 관중석 뒤, 서쪽 피트 벽, 남쪽 타이어 더미. 세 장을 모으면 문이 열릴 거야.',
+        ] },
+      ], () => { toast('숨은 기록 3장을 찾아보자', 2.4); });
+    } else {
+      sceneSay(['북쪽 관중석 뒤, 서쪽 피트 벽, 남쪽 타이어 더미… 기록 쪽지 세 장이 그곳에 있지.'], '옛 피트지기');
+    }
+  },
+
+  hintChiron() {
+    if (G.story.epChiron) {
+      sceneSay(['바위 그늘에 푸른 차가… 자네가 있었군. 기다리게.'], '험로 광산지기');
+      return;
+    }
+    if (!G.story.ending) {
+      sceneSay(['험로 깊은 곳은 위험하니, 챔피언이 되고 나서 오게나.'], '험로 광산지기');
+      return;
+    }
+    if (!G.story.hintChiron) {
+      setStory('hintChiron');
+      speak([
+        { name: '험로 광산지기', lines: [
+          '챔피언이 된 주행자가 왔구나. 마침 소문이 하나 돌고 있지.',
+          '바위 그늘에 푸른 차가 잠들어 있는데, 검은 옷 잔당들이 먼저 그쪽을 뒤지고 있더군.',
+          '검은 옷 흔적 세 군데를 따라가면 그들이 뭘 하고 있는지 알 수 있을 거야.',
+        ] },
+      ], () => { toast('검은 옷의 흔적 3곳을 찾아보자', 2.4); });
+    } else {
+      sceneSay(['북서쪽 바위, 북동쪽 풀숲, 가운데 풀숲… 검은 옷의 흔적 세 곳을 찾아보게.'], '험로 광산지기');
+    }
+  },
+
+}
 
 /* 두목전: 도발 여부에 따라 전투 보상이 달라진다 */
 function bossBattlePhase(provoked) {

@@ -212,11 +212,11 @@ function drawField() {
 
   // 숨은 포인트 · 이스터에그 표식 · 전설의 카 심볼
   (map.secrets || []).forEach(s => {
-    if (!G.story['secret_' + s.id]) drawSecretSparkle(s.x * T, s.y * T);
+    if (!G.story['secret_' + s.id] && (!s.need || G.story[s.need])) drawSecretSparkle(s.x * T, s.y * T);
   });
   (map.eggs || []).forEach(e => drawEggMarker(e.x * T, e.y * T));
   (map.legendSpots || []).forEach(s => {
-    if (!G.story['legend_' + s.id]) drawLegendSymbol(s.x * T, s.y * T, s.id);
+    if (!G.story['legend_' + s.id] && (typeof legendUnlocked !== 'function' || legendUnlocked(s.id))) drawLegendSymbol(s.x * T, s.y * T, s.id);
   });
 
   // NPC
@@ -703,7 +703,7 @@ function claimSecret(s) {
   savePart('bag');
   updateHUD();
   Snd.play(r.k === 'credit' ? 'money' : 'catch');
-  say(lines, { name: s.name || '숨은 물건' });
+  say(lines, { name: s.name || '숨은 물건', onDone: () => { if (typeof afterSecretClaim === 'function') afterSecretClaim(s); } });
 }
 
 function opposite(d) {

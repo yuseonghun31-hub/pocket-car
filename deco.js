@@ -7,12 +7,14 @@
 const DECO_SIZE = {
   fountain: [3, 2], showroom: [4, 2], gasstation: [4, 2], grandstand: [5, 1],
   pitbox: [6, 1], cliff: [3, 2], logbridge: [4, 1], checkergate: [6, 1],
-  trophy: [2, 1], startlight: [1, 1],
+  trophy: [2, 1], startlight: [1, 1], lighthouse: [2, 3], boat: [2, 1],
+  casino: [4, 3], castle: [3, 3], neon: [2, 2], palm: [1, 2],
 };
 const DECO_SOLID = {
   fountain: 1, showroom: 1, bench: 1, mailbox: 1, planter: 1, gasstation: 1,
   milestone: 1, startlight: 1, grandstand: 1, pitbox: 1, cliff: 1, cactus: 1,
-  trophy: 1, spotlight: 1, flag: 1, tirewall: 1,
+  trophy: 1, spotlight: 1, flag: 1, tirewall: 1, lighthouse: 1, parasol: 1,
+  casino: 1, castle: 1, neon: 1, palm: 1,
 };
 const DECO_TOP = { checkergate: 1, banner: 1 };
 
@@ -30,10 +32,10 @@ function decoSolidAt(map, x, y) {
   return !!(p && DECO_SOLID[p.t]);
 }
 function legendSpotAt(map, x, y) {
-  return (map.legendSpots || []).find(s => s.x === x && s.y === y && !G.story['legend_' + s.id]) || null;
+  return (map.legendSpots || []).find(s => s.x === x && s.y === y && !G.story['legend_' + s.id] && (typeof legendUnlocked !== 'function' || legendUnlocked(s.id))) || null;
 }
 function secretSpotAt(map, x, y) {
-  return (map.secrets || []).find(s => s.x === x && s.y === y && !G.story['secret_' + s.id]) || null;
+  return (map.secrets || []).find(s => s.x === x && s.y === y && !G.story['secret_' + s.id] && (!s.need || G.story[s.need])) || null;
 }
 function eggSpotAt(map, x, y) {
   return (map.eggs || []).find(s => s.x === x && s.y === y) || null;
@@ -440,6 +442,203 @@ function dBanner(c, ox, oy) {
   c.closePath(); c.fill();
 }
 
+/* ---------------- 해안 지구 신규 소품: 등대 · 파라솔 · 나룻배 ---------------- */
+function dLighthouse(c, ox, oy) {
+  const t = G.t;
+  /* 그림자 · 돌 기단 */
+  c.fillStyle = 'rgba(20,26,30,0.20)';
+  c.fillRect(ox + 4, oy + 55, 32, 4);
+  c.fillStyle = '#7c8078'; c.fillRect(ox + 6, oy + 50, 28, 7);
+  c.fillStyle = '#a9aea4'; c.fillRect(ox + 6, oy + 50, 28, 2);
+  c.fillStyle = '#5c6058'; c.fillRect(ox + 17, oy + 53, 6, 4);
+  /* 탑 몸통 — 위가 좁은 사다리꼴, 빨강·흰색 줄무늬 */
+  for (let y = 0; y < 36; y++) {
+    const w = Math.round(14 + y * 0.34);
+    const x = ox + 20 - Math.round(w / 2);
+    const band = Math.floor((y + 2) / 7) % 2;
+    c.fillStyle = band ? '#d8433a' : '#f4f1e8';
+    c.fillRect(x, oy + 15 + y, w, 1);
+    if (y % 7 === 0) { c.fillStyle = 'rgba(0,0,0,0.10)'; c.fillRect(x, oy + 15 + y, w, 1); }
+  }
+  c.fillStyle = '#2a3440'; c.fillRect(ox + 18, oy + 28, 4, 5);
+  /* 발코니 · 등탑 */
+  c.fillStyle = '#3a4148'; c.fillRect(ox + 11, oy + 14, 18, 2);
+  c.fillStyle = '#2a2e36'; c.fillRect(ox + 13, oy + 6, 14, 9);
+  c.fillStyle = '#ffe89a'; c.fillRect(ox + 15, oy + 8, 10, 5);
+  c.fillStyle = '#fff6c8'; c.fillRect(ox + 17, oy + 9, 3, 2);
+  /* 돔 지붕 */
+  c.fillStyle = '#c0392b';
+  c.beginPath();
+  c.moveTo(ox + 12, oy + 6); c.lineTo(ox + 20, oy - 1); c.lineTo(ox + 28, oy + 6);
+  c.closePath(); c.fill();
+  c.fillStyle = '#e9c45c'; c.fillRect(ox + 19, oy - 4, 2, 4);
+  /* 좌우로 퍼지는 불빛 */
+  const a = 0.16 + 0.10 * Math.sin(t * 1.7);
+  c.fillStyle = `rgba(255,236,150,${a})`;
+  c.beginPath(); c.moveTo(ox + 20, oy + 10); c.lineTo(ox - 26, oy + 2); c.lineTo(ox - 26, oy + 18); c.closePath(); c.fill();
+  c.beginPath(); c.moveTo(ox + 20, oy + 10); c.lineTo(ox + 66, oy + 2); c.lineTo(ox + 66, oy + 18); c.closePath(); c.fill();
+}
+
+function dParasol(c, ox, oy) {
+  const t = G.t;
+  c.fillStyle = 'rgba(20,30,30,0.18)';
+  c.beginPath(); c.ellipse(ox + 10, oy + 17, 9, 3, 0, 0, Math.PI * 2); c.fill();
+  /* 돗자리 */
+  c.fillStyle = '#4f8fa0'; c.fillRect(ox + 11, oy + 14, 8, 4);
+  c.fillStyle = '#e8e2cc'; c.fillRect(ox + 12, oy + 15, 6, 1);
+  /* 기둥 */
+  c.fillStyle = '#8a8a84'; c.fillRect(ox + 9, oy + 5, 2, 12);
+  /* 우산 — 부채꼴 줄무늬 */
+  const cols = ['#e0503a', '#f6eed8', '#e0503a', '#f6eed8', '#e0503a'];
+  for (let i = 0; i < 5; i++) {
+    const a0 = Math.PI + (i / 5) * Math.PI, a1 = Math.PI + ((i + 1) / 5) * Math.PI;
+    c.fillStyle = cols[i];
+    c.beginPath(); c.moveTo(ox + 10, oy + 6);
+    c.lineTo(ox + 10 + Math.cos(a0) * 12, oy + 6 + Math.sin(a0) * 8);
+    c.lineTo(ox + 10 + Math.cos(a1) * 12, oy + 6 + Math.sin(a1) * 8);
+    c.closePath(); c.fill();
+  }
+  c.fillStyle = '#f5d76e'; c.fillRect(ox + 9, oy + 3, 2, 2);
+  const sway = Math.sin(t * 2.2) * 1.5;
+  c.fillStyle = '#f6eed8'; c.fillRect(ox + 4 + sway, oy + 7, 2, 1);
+}
+
+function dBoat(c, ox, oy) {
+  const t = G.t;
+  const bob = Math.sin(t * 1.5 + ox * 0.01) * 1.2;
+  const y = oy + bob;
+  c.fillStyle = 'rgba(20,40,60,0.25)';
+  c.beginPath(); c.ellipse(ox + 20, oy + 16, 18, 4, 0, 0, Math.PI * 2); c.fill();
+  /* 선체 */
+  c.fillStyle = '#8a5a34';
+  c.beginPath();
+  c.moveTo(ox + 2, y + 8); c.lineTo(ox + 38, y + 8); c.lineTo(ox + 32, y + 15); c.lineTo(ox + 8, y + 15);
+  c.closePath(); c.fill();
+  c.fillStyle = '#b07a4a'; c.fillRect(ox + 3, y + 8, 34, 2);
+  c.fillStyle = '#5a3a20'; c.fillRect(ox + 8, y + 13, 24, 2);
+  /* 선실 */
+  c.fillStyle = '#e8e2cc'; c.fillRect(ox + 24, y + 2, 9, 6);
+  c.fillStyle = '#3a4a56'; c.fillRect(ox + 26, y + 4, 3, 2);
+  c.fillStyle = '#c0392b'; c.fillRect(ox + 23, y + 1, 11, 2);
+  /* 돛대와 깃발 */
+  c.fillStyle = '#4a4a44'; c.fillRect(ox + 12, y - 2, 2, 11);
+  const sway = Math.sin(t * 3) * 1;
+  c.fillStyle = '#f5d76e';
+  c.beginPath(); c.moveTo(ox + 14, y + 1); c.lineTo(ox + 20 + sway, y + 3); c.lineTo(ox + 14, y + 5); c.closePath(); c.fill();
+  /* 물결 */
+  c.fillStyle = 'rgba(255,255,255,0.35)';
+  c.fillRect(ox + 1, y + 16, 8, 1); c.fillRect(ox + 22, y + 17, 10, 1);
+}
+
+/* ---------------- 월드 지구 신규 소품: 카지노 · 성 · 네온 · 야자수 ---------------- */
+function dCasino(c, ox, oy) {
+  const t = G.t;
+  c.fillStyle = 'rgba(20,20,24,0.22)'; c.fillRect(ox + 3, oy + 55, 74, 4);
+  /* 본관 */
+  c.fillStyle = '#e6d8b4'; c.fillRect(ox + 2, oy + 20, 76, 36);
+  c.fillStyle = '#f2e8c8'; c.fillRect(ox + 2, oy + 20, 76, 3);
+  c.fillStyle = '#c8b488'; c.fillRect(ox + 2, oy + 52, 76, 4);
+  /* 지붕 층 */
+  c.fillStyle = '#7a3a2a'; c.fillRect(ox + 6, oy + 14, 68, 6);
+  c.fillStyle = '#9a5a3c'; c.fillRect(ox + 6, oy + 14, 68, 2);
+  /* 중앙 돔 */
+  c.fillStyle = '#d8b060';
+  c.beginPath(); c.ellipse(ox + 40, oy + 13, 13, 8, 0, Math.PI, 0); c.fill();
+  c.fillStyle = '#f2d47a';
+  c.beginPath(); c.ellipse(ox + 36, oy + 10, 4, 3, 0, Math.PI, 0); c.fill();
+  c.fillStyle = '#7a5a20'; c.fillRect(ox + 39, oy + 2, 2, 6);
+  /* 기둥과 창 */
+  for (let i = 0; i < 6; i++) {
+    const x = ox + 8 + i * 11;
+    c.fillStyle = '#b8a478'; c.fillRect(x, oy + 26, 5, 22);
+    c.fillStyle = '#f6e8b8'; c.fillRect(x + 1, oy + 27, 3, 20);
+    if (i !== 2 && i !== 3) { c.fillStyle = '#8a7a58'; c.fillRect(x, oy + 38, 5, 1); }
+  }
+  /* 정문 */
+  c.fillStyle = '#5a3a2a'; c.fillRect(ox + 33, oy + 38, 14, 18);
+  c.fillStyle = '#2a1e18'; c.fillRect(ox + 35, oy + 41, 10, 15);
+  c.fillStyle = '#d8b060'; c.fillRect(ox + 33, oy + 36, 14, 3);
+  /* CASINO 간판 */
+  c.fillStyle = '#3a2a20'; c.fillRect(ox + 24, oy + 15, 32, 7);
+  for (let i = 0; i < 6; i++) {
+    c.fillStyle = (Math.sin(t * 3 + i) > -0.4) ? '#ffd45e' : '#a9822a';
+    c.fillRect(ox + 26 + i * 5, oy + 17, 3, 3);
+  }
+}
+
+function dCastle(c, ox, oy) {
+  const t = G.t;
+  /* 그림자 */
+  c.fillStyle = 'rgba(20,24,20,0.22)'; c.fillRect(ox + 4, oy + 54, 52, 4);
+  /* 성벽 */
+  c.fillStyle = '#8a8a82'; c.fillRect(ox + 4, oy + 30, 52, 26);
+  c.fillStyle = '#a8a89e'; c.fillRect(ox + 4, oy + 30, 52, 2);
+  c.fillStyle = '#6c6c64'; c.fillRect(ox + 4, oy + 51, 52, 2);
+  for (let i = 0; i < 9; i++) c.fillRect(ox + 4 + i * 6, oy + 26, 4, 4);
+  /* 탑 */
+  c.fillStyle = '#9a9a90'; c.fillRect(ox + 22, oy + 7, 16, 30);
+  c.fillStyle = '#b8b8ae'; c.fillRect(ox + 22, oy + 7, 16, 2);
+  c.fillStyle = '#7a7a72'; c.fillRect(ox + 34, oy + 9, 4, 28);
+  for (let i = 0; i < 4; i++) c.fillRect(ox + 20 + i * 5, oy + 3, 4, 5);
+  /* 창문 · 문 */
+  c.fillStyle = '#2a2c28'; c.fillRect(ox + 27, oy + 16, 4, 6);
+  c.fillRect(ox + 14, oy + 38, 6, 10);
+  /* 깃발 */
+  c.fillStyle = '#4a4a44'; c.fillRect(ox + 39, oy - 2, 2, 8);
+  const w = 6 + Math.sin(t * 4) * 1.2;
+  c.fillStyle = '#c0392b';
+  c.beginPath(); c.moveTo(ox + 41, oy - 1); c.lineTo(ox + 41 + w, oy + 1); c.lineTo(ox + 41, oy + 4); c.closePath(); c.fill();
+}
+
+function dNeon(c, ox, oy, p) {
+  const t = G.t;
+  const col = (p && p.c) || '#ff4fa0';
+  const col2 = (p && p.c2) || '#4fe8ff';
+  const fl = 0.7 + 0.3 * Math.abs(Math.sin(t * 5 + ox * 0.07));
+  /* 기둥 */
+  c.fillStyle = '#2a2c36'; c.fillRect(ox + 27, oy + 27, 3, 13);
+  c.fillStyle = 'rgba(10,10,18,0.35)'; c.fillRect(ox + 24, oy + 39, 10, 2);
+  /* 판 */
+  c.fillStyle = '#14141c'; c.fillRect(ox + 2, oy + 1, 36, 27);
+  c.fillStyle = '#26283a'; c.fillRect(ox + 4, oy + 3, 32, 23);
+  c.globalAlpha = fl;
+  /* 네온 테두리 */
+  c.fillStyle = col;
+  c.fillRect(ox + 2, oy + 1, 36, 2); c.fillRect(ox + 2, oy + 26, 36, 2);
+  c.fillRect(ox + 2, oy + 1, 2, 27); c.fillRect(ox + 36, oy + 1, 2, 27);
+  /* 글자 대신 불빛 막대 */
+  c.fillStyle = col2;
+  c.fillRect(ox + 8, oy + 7, 24, 4);
+  c.fillRect(ox + 8, oy + 14, 14, 3);
+  c.fillRect(ox + 25, oy + 14, 7, 3);
+  c.fillStyle = '#fff6c8';
+  c.fillRect(ox + 8, oy + 21, 18, 2);
+  c.globalAlpha = 1;
+}
+
+function dPalm(c, ox, oy) {
+  const t = G.t;
+  const sway = Math.sin(t * 1.4 + ox * 0.03) * 1.5;
+  c.fillStyle = 'rgba(20,30,20,0.18)';
+  c.beginPath(); c.ellipse(ox + 10, oy + 37, 8, 3, 0, 0, Math.PI * 2); c.fill();
+  /* 줄기 */
+  for (let i = 0; i < 22; i++) {
+    const x = ox + 9 + Math.round(sway * (i / 22));
+    c.fillStyle = (i % 5 === 0) ? '#6a4e30' : '#8a6a44';
+    c.fillRect(x, oy + 16 + i, 3, 1);
+  }
+  /* 잎 — 왕관에서 뻗어 나가는 6장 */
+  const cx = ox + 10 + sway, cy = oy + 15;
+  const leaf = (dx, dy, col) => {
+    c.fillStyle = col;
+    c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + dx, cy + dy);
+    c.lineTo(cx + dx * 0.35, cy + dy * 0.35 + 3); c.closePath(); c.fill();
+  };
+  leaf(-11, -2, '#2f6b3a'); leaf(11, -2, '#2f6b3a');
+  leaf(-9, 6, '#3f8a4a'); leaf(9, 6, '#3f8a4a');
+  leaf(-3, -9, '#4fa05a'); leaf(4, -9, '#4fa05a');
+}
+
 const DECO_DRAW = {
   fountain: dFountain, showroom: dShowroom, bench: dBench, restbench: dBench,
   mailbox: dMailbox, planter: dPlanter, gasstation: dGasstation,
@@ -447,7 +646,8 @@ const DECO_DRAW = {
   checkergate: dCheckergate, grandstand: dGrandstand, pitbox: dPitbox,
   tirewall: dTirewall, cliff: dCliff, cactus: dCactus, shrub: dShrub,
   logbridge: dLogbridge, flag: dFlag, trophy: dTrophy, spotlight: dSpotlight,
-  banner: dBanner,
+  banner: dBanner, lighthouse: dLighthouse, parasol: dParasol, boat: dBoat,
+  casino: dCasino, castle: dCastle, neon: dNeon, palm: dPalm,
 };
 
 function drawDecoLayer(layer) {

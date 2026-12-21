@@ -167,7 +167,7 @@ function drawTitle() {
       if (sel) { ctx.fillStyle = 'rgba(245,215,110,0.20)'; ctx.fillRect(66, y - 1, 108, 12); }
       txt(opts[i], 120, y, sel ? '#f5d76e' : '#c8c4b4', 'center', 10);
     }
-    txt(`배지 ${b}/3 · 도감 ${dexCount()}/${DEX_TOTAL}`, 120, 142, '#8f9a7a', 'center', 8);
+    txt(`트로피 ${trophiesCount()}/8 · 도감 ${dexCount()}/${DEX_TOTAL}`, 120, 142, '#8f9a7a', 'center', 8);
   } else {
     if (Math.sin(t * 3) > -0.3) {
       panel(84, 122, 72, 18, { fill: '#121821', line: '#e3b34a' });
@@ -421,6 +421,20 @@ function openQuest() {
   Snd.play('select');
 }
 
+function drawTrophyIcon(x, y, on) {
+  const c1 = on ? '#e9c45c' : '#333c48';
+  const c2 = on ? '#fff2b8' : '#4f5a66';
+  ctx.fillStyle = c1;
+  ctx.fillRect(x, y + 1, 9, 5);
+  ctx.fillRect(x + 1, y + 6, 7, 2);
+  ctx.fillRect(x + 4, y + 8, 1, 3);
+  ctx.fillRect(x + 2, y + 11, 5, 1);
+  ctx.fillRect(x - 2, y + 2, 2, 3);
+  ctx.fillRect(x + 9, y + 2, 2, 3);
+  ctx.fillStyle = c2;
+  ctx.fillRect(x + 1, y + 2, 3, 2);
+}
+
 function drawQuest() {
   ctx.fillStyle = '#141a22';
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
@@ -430,35 +444,32 @@ function drawQuest() {
   ctx.fillRect(0, 17, SCREEN_W, 1);
   txt('모험 목표', 8, 3, '#f0e8d0', 'left', 10);
   if (G.meta.title) txt(`「${G.meta.title}」`, 116, 4, '#f5d76e', 'center', 8);
-  txt(`배지 ${G.meta.badges || 0}/3`, 232, 4, '#e0c67a', 'right', 9);
+  txt(`트로피 ${trophiesCount()}/8`, 232, 4, '#e0c67a', 'right', 8);
 
   const o = objective();
   panel(6, 21, 228, 54, { fill: '#f8f4e6' });
   txt(chapterTitle(), 14, 26, '#6d3a8a', 'left', 10);
   ctx.fillStyle = '#c9c2ae';
   ctx.fillRect(14, 38, 212, 1);
-  wrapLines(o ? o.text : '모든 목표를 달성했다. 전설의 마스터.', 208, 9).slice(0, 2).forEach((ln, i) => {
+  const emptyMsg = G.meta.title ? `모든 목표를 달성했다. ${G.meta.title}!` : '모든 목표를 달성했다. 자유 주행을 즐겨 보자.';
+  wrapLines(o ? o.text : emptyMsg, 208, 9).slice(0, 2).forEach((ln, i) => {
     txt(ln, 14, 42 + i * 11, C.ink, 'left', 9);
   });
   if (o && o.where) txt(`▸ ${o.where}`, 14, 64, '#3f7a3a', 'left', 8);
 
   /* 진행도 보드 */
   ctx.fillStyle = '#1b232d';
-  ctx.fillRect(6, 79, 228, 34);
+  ctx.fillRect(6, 79, 228, 49);
   ctx.fillStyle = '#2c3846';
   ctx.fillRect(6, 79, 228, 1);
-  ctx.fillRect(6, 112, 228, 1);
-  txt('배지', 12, 82, '#7f8f9e', 'left', 7);
-  const badges = [['Route', '국도'], ['Circuit', '서킷'], ['Offroad', '험로']];
+  ctx.fillRect(6, 127, 228, 1);
+  txt(`국내 트로피 ${domesticTrophies()}/4`, 12, 82, '#7f8f9e', 'left', 7);
+  const badges = [['Route', '국도'], ['Circuit', '서킷'], ['Offroad', '험로'], ['Coast', '해안']];
   badges.forEach(([k, n], i) => {
-    const x = 12 + i * 36;
     const on = !!G.story['badge' + k];
-    ctx.fillStyle = on ? '#e0c060' : '#2a323a';
-    ctx.beginPath(); ctx.arc(x + 8, 98, 8, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = on ? '#8a6a10' : '#3a444e';
-    ctx.beginPath(); ctx.arc(x + 8, 98, 5, 0, Math.PI * 2); ctx.fill();
-    if (on) { ctx.fillStyle = '#fff3b0'; ctx.fillRect(x + 5, 96, 6, 2); ctx.fillRect(x + 7, 94, 2, 6); }
-    txt(n, x + 8, 106, on ? '#e8dcc0' : '#5a6470', 'center', 7);
+    const cx = 20 + i * 29;
+    drawTrophyIcon(cx - 6, 88, on);
+    txt(n, cx, 104, on ? '#ffe9a8' : '#5a6470', 'center', 7);
   });
 
   txt('ECU 단서', 128, 82, '#7f8f9e', 'left', 7);
@@ -485,28 +496,41 @@ function drawQuest() {
     txt(label, x + 8, 105, on ? '#c8d4c8' : '#5a6470', 'left', 7);
   });
 
+  /* 트로피: 국내 4 + 세계 4 */
+  ctx.fillStyle = '#2c3846';
+  ctx.fillRect(12, 113, 216, 1);
+  txt(`세계 ${gpTrophies()}/4`, 12, 118, '#7f8f9e', 'left', 7);
+  const trophyLabels = ['모나코', '뉘르부르크', '도쿄', '라스베이거스'];
+  const trophyX = [46, 88, 140, 172];
+  GP_KEYS.forEach((k, i) => {
+    const on = !!G.story[k];
+    const tx = trophyX[i];
+    drawTrophyIcon(tx, 115, on);
+    txt(trophyLabels[i], tx + 12, 118, on ? '#ffe9a8' : '#5a6470', 'left', 7);
+  });
+
   /* 다음 목표 2개 */
+  const allSt = STAGES.concat(GP_STAGES);
   let idx;
   if (G.story.ending) {
-    idx = STAGES.findIndex(s => o && s.id === o.id);
-    if (idx < 0) idx = STAGES.length;
+    idx = allSt.findIndex(s => o && s.id === o.id);
+    if (idx < 0) idx = allSt.length;
   } else {
-    const main = STAGES.filter(s => s.chapter <= 5);
-    idx = main.findIndex(s => !G.story[s.id]);
-    if (idx < 0) idx = main.length;
+    idx = STAGES.findIndex(s => !G.story[s.id]);
+    if (idx < 0) idx = STAGES.length;
   }
-  const list = (G.story.ending ? STAGES : STAGES.filter(s => s.chapter <= 5));
+  const list = (G.story.ending ? allSt : STAGES);
   list.slice(Math.max(0, idx), Math.max(0, idx) + 2).forEach((st, i) => {
-    const y = 118 + i * 11;
+    const y = 131 + i * 10;
     const done = !!G.story[st.id];
     const cur = i === 0;
     txt(`${done ? '✓' : (cur ? '▶' : '·')} ${st.chapter}장 ${st.text}`, 10, y, cur ? '#ffe9a8' : '#7a8490', 'left', 7);
   });
   if (!o) {
-    txt(`도감 ${dexCount()}/${DEX_TOTAL} · 전설 ${legendsCaught()}/3`, 10, 128, '#c8d0c8', 'left', 8);
-    txt('자유 주행 — 도감을 완성해 보자.', 10, 138, '#7a8490', 'left', 8);
+    txt(`도감 ${dexCount()}/${DEX_TOTAL} · 전설 ${legendsCaught()}/3`, 10, 132, '#c8d0c8', 'left', 8);
+    txt('자유 주행 — 도감을 완성해 보자.', 10, 142, '#7a8490', 'left', 8);
   }
-  txt('B 닫기', 232, 149, '#6a7480', 'right', 8);
+  txt('B 닫기', 232, 150, '#6a7480', 'right', 8);
 }
 
 function questInput(act) {
@@ -1086,7 +1110,7 @@ const CREDITS = [
   '',
   '',
   '차량 도감',
-  '14개 제조사 · 37종',
+  '26개 제조사 · 61종',
   '전설의 카 3종',
   '',
   '',
@@ -1095,11 +1119,16 @@ const CREDITS = [
   '→ 서킷 · 고속도로',
   '→ 험로 · 오프로드',
   '→ 챔피언 서킷',
+  '→ 해안 국도 · 선셋 하버',
+  '→ 몬테카를로 · 뉘르부르크링',
+  '→ 도쿄 시부야 · 라스베이거스',
   '',
   '',
   '등장 인물',
   '차박사 · 라이벌 준',
-  '관장 광수 · 태훈 · 민수',
+  '관장 광수 · 태훈 · 민수 · 해랑',
+  '그랑프리 챔피언 샤를 · 한스 · 렌 · 잭',
+  '세계 챔피언 슈마허',
   '블랙피스톤 피스톤',
   '챔피언 차신',
   '',
@@ -1125,6 +1154,7 @@ function updateEnding(dt) {
 function drawEnding() {
   const t = G.t;
   const e = UI.end || { phase: 'title', t: 0, scroll: 0 };
+  const world = e.kind === 'world';
 
   if (e.phase === 'flash') {
     const a = clamp(1 - e.t / 0.9, 0, 1);
@@ -1152,27 +1182,46 @@ function drawEnding() {
     }
     ctx.globalAlpha = 1;
     const pop = Math.min(1, e.t / 0.5);
-    const sz = 20 + (1 - pop) * 8;
-    txt('CHAMPION', SCREEN_W / 2 + 1, 30, '#0a0a10', 'center', sz);
-    txt('CHAMPION', SCREEN_W / 2, 29, '#f5d76e', 'center', sz);
-    txt('포켓카 마스터 등극', SCREEN_W / 2, 58, '#e8dcc0', 'center', 11);
+    const head = world ? 'WORLD CHAMPION' : 'CHAMPION';
+    const sz = (world ? 15 : 20) + (1 - pop) * (world ? 5 : 8);
+    txt(head, SCREEN_W / 2 + 1, 30, '#0a0a10', 'center', sz);
+    txt(head, SCREEN_W / 2, 29, '#f5d76e', 'center', sz);
+    txt(world ? '세계 챔피언 등극' : '포켓카 마스터 등극', SCREEN_W / 2, 56, '#e8dcc0', 'center', 11);
 
-    // 트로피
-    ctx.fillStyle = '#c99a2e';
-    ctx.fillRect(110, 76, 20, 5);
-    ctx.fillRect(113, 81, 14, 10);
-    ctx.fillRect(117, 91, 6, 7);
-    ctx.fillRect(110, 98, 20, 5);
-    ctx.fillStyle = '#f5d76e';
-    ctx.fillRect(115, 77, 5, 8);
+    if (world) {
+      // 4개국 그랑프리 트로피
+      ['모나코', '뉘르부르크', '도쿄', '라스베이거스'].forEach((n, i) => {
+        const cx = 60 + i * 40;
+        ctx.fillStyle = '#c99a2e';
+        ctx.fillRect(cx - 8, 74, 16, 8);
+        ctx.fillRect(cx - 5, 82, 10, 5);
+        ctx.fillRect(cx - 1, 87, 2, 5);
+        ctx.fillRect(cx - 6, 92, 12, 3);
+        ctx.fillRect(cx - 11, 76, 3, 5);
+        ctx.fillRect(cx + 8, 76, 3, 5);
+        ctx.fillStyle = '#f5d76e';
+        ctx.fillRect(cx - 6, 75, 5, 5);
+        txt(n, cx, 97, '#e8dcc0', 'center', 6);
+      });
+    } else {
+      // 트로피
+      ctx.fillStyle = '#c99a2e';
+      ctx.fillRect(110, 76, 20, 5);
+      ctx.fillRect(113, 81, 14, 10);
+      ctx.fillRect(117, 91, 6, 7);
+      ctx.fillRect(110, 98, 20, 5);
+      ctx.fillStyle = '#f5d76e';
+      ctx.fillRect(115, 77, 5, 8);
+    }
 
     panel(24, 110, 192, 42, { fill: '#1a1a24', line: '#c9a04a' });
     txt(`도감 ${dexCount()}/${DEX_TOTAL}`, 36, 116, '#e8dcc0', 'left', 9);
-    txt(`배지 ${G.meta.badges || 0}/3`, 132, 116, '#e8dcc0', 'left', 9);
+    txt(`트로피 ${trophiesCount()}/8`, 132, 116, '#e8dcc0', 'left', 9);
     const avg = G.party.length ? Math.round(G.party.reduce((a, c) => a + c.lv, 0) / G.party.length) : 0;
     txt(`평균 Lv.${avg}`, 36, 128, '#c8b890', 'left', 9);
     txt(`크레딧 ${G.bag.credits}`, 132, 128, '#c8b890', 'left', 9);
-    txt(dexCount() >= DEX_TOTAL ? '모든 자동차를 모았다!' : '아직 도감에 빈칸이 남아 있다', 36, 140, '#9a9a88', 'left', 8);
+    txt(`전설 ${legendsCaught()}/3`, 36, 140, '#c8b890', 'left', 9);
+    txt(dexCount() >= DEX_TOTAL ? '도감 완성!' : '도감 빈칸 있음', 132, 140, '#9a9a88', 'left', 8);
     return;
   }
 
@@ -1212,7 +1261,7 @@ function drawEnding() {
     txt(`${c.hpMax} HP`, 228, y + 6, '#c8d0c0', 'right', 9);
   }
   panel(6, 132, 228, 24, { fill: '#1b2a20', line: '#5a7a4a' });
-  txt(`도감 ${dexCount()}/${DEX_TOTAL} · 배지 ${G.meta.badges || 0}/3 · 크레딧 ${G.bag.credits}`, 12, 135, '#d8e4d0', 'left', 8);
+  txt(`도감 ${dexCount()}/${DEX_TOTAL} · 트로피 ${trophiesCount()}/8 · 크레딧 ${G.bag.credits}`, 12, 135, '#d8e4d0', 'left', 7);
   if (Math.sin(t * 3) > -0.2) txt('A  모험 계속하기', 120, 147, '#f5d76e', 'center', 8);
 }
 
@@ -1235,7 +1284,7 @@ function endingInput(act) {
     saveStory();
     saveAll();
     BGM.start('field');
-    toast('전당등록 완료! 도감 완성에 도전해 보자', 2.6);
+    toast(e.kind === 'world' ? '세계 챔피언 등극! 자유 주행을 즐겨 보자' : '전당등록 완료! 도감 완성에 도전해 보자', 2.6);
   }
 }
 
@@ -1420,6 +1469,8 @@ function boot() {
   }
 
   const btnA = document.getElementById('btnA'), btnB = document.getElementById('btnB');
+  let lastPointerAt = -1e9;
+  window.addEventListener('pointerdown', () => { lastPointerAt = performance.now(); }, true);
   btnA.addEventListener('pointerdown', e => { e.preventDefault(); KEYSTATE.a = true; input('a'); });
   btnB.addEventListener('pointerdown', e => { e.preventDefault(); KEYSTATE.b = true; input('b'); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => {
@@ -1430,19 +1481,32 @@ function boot() {
   const sndBtn = document.getElementById('sbSnd');
   if (sndBtn) sndBtn.addEventListener('click', e => { e.preventDefault(); toggleSound(); });
 
+  function menuTap(m) {
+    Snd.resume();
+    if (!['FIELD', 'MENU', 'PARTY', 'DEX', 'BAG', 'QUEST'].includes(G.mode)) return;
+    if (G.dialog || G.scene) return;
+    if (m === 'party') openParty();
+    else if (m === 'dex') openDex();
+    else if (m === 'bag') openBag();
+    else if (m === 'quest') openQuest();
+    else if (m === 'save') doSave();
+  }
   document.querySelectorAll('[data-menu]').forEach(btn => {
     btn.addEventListener('pointerdown', e => {
       e.preventDefault();
-      Snd.resume();
-      const m = btn.dataset.menu;
-      if (!['FIELD', 'MENU', 'PARTY', 'DEX', 'BAG', 'QUEST'].includes(G.mode)) return;
-      if (G.dialog || G.scene) return;
-      if (m === 'party') openParty();
-      else if (m === 'dex') openDex();
-      else if (m === 'bag') openBag();
-      else if (m === 'quest') openQuest();
-      else if (m === 'save') doSave();
+      menuTap(btn.dataset.menu);
     });
+    /* 스크립트 click(스토어 미리보기 캡처 등)도 동작하게. 실제 터치 뒤의 click은 무시 */
+    btn.addEventListener('click', e => {
+      e.preventDefault();
+      if (performance.now() - lastPointerAt < 700) return;
+      menuTap(btn.dataset.menu);
+    });
+  });
+  btnA.addEventListener('click', e => {
+    e.preventDefault();
+    if (performance.now() - lastPointerAt < 700) return;
+    input('a');
   });
 
   const KEYMAP = {

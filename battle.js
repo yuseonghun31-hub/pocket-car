@@ -685,6 +685,7 @@ function* swapGen(idx) {
 }
 
 function* itemGen(id) {
+  if (B.legend) { yield msg('전설의 시험에서는 아이템을 쓸 수 없다!', null, 900); return false; }
   const car = P();
   const item = id === 'booster'
     ? { name: '부스터', heal: 30 }
@@ -900,7 +901,7 @@ function* enemyFaintGen() {
       G.story['badge' + B.trainer.badge] = true;
       G.meta.badges = (G.meta.badges || 0) + 1;
       Snd.play('badge');
-      yield msg(`${BADGE_NAMES[B.trainer.badge] || '배지'}${eul('')} 받았다!`, null, 1000);
+      yield msg(`${BADGE_NAMES[B.trainer.badge] || '트로피'}를 받았다!`, null, 1000);
     }
     if (B.trainerId === 'champ') {
       G.meta.champion = true;
