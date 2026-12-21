@@ -764,6 +764,7 @@ function dexState(id) {
 
 function drawDex() {
   if (UI.dex.mode === 'detail') return drawDexDetail();
+  if (UI.dex.mode === 'chart') return drawTypeChart();
   ctx.fillStyle = '#12181c';
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
   ctx.fillStyle = '#243036';
@@ -815,7 +816,51 @@ function drawDex() {
       txt('???', 66, y + 4, sel ? '#a89f7a' : '#4a5258', 'left', 10);
     }
   }
-  txt('A 상세 · B 닫기', 120, 150, '#7f8a86', 'center', 8);
+  txt('A 상세 · ▶ 상성표 · B 닫기', 120, 150, '#7f8a86', 'center', 8);
+}
+
+/* 타입 상성표: 다섯 타입이 시계 방향으로 서로를 이긴다 */
+function drawTypeChart() {
+  ctx.fillStyle = '#12181c';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+  ctx.fillStyle = '#243036';
+  ctx.fillRect(0, 0, SCREEN_W, 18);
+  txt('타입 상성표', 8, 4, '#f0e8d0', 'left', 10);
+  txt('◀ 돌아가기', 232, 4, '#8fa0a4', 'right', 8);
+
+  const cyc = ['sport', 'muscle', 'offroad', 'classic', 'ev'];
+  const pos = [[120, 40], [176, 68], [154, 111], [86, 111], [64, 68]];
+  for (let i = 0; i < 5; i++) {
+    const a = pos[i], b = pos[(i + 1) % 5];
+    const x1 = a[0] + (b[0] - a[0]) * 0.36, y1 = a[1] + (b[1] - a[1]) * 0.36;
+    const x2 = a[0] + (b[0] - a[0]) * 0.67, y2 = a[1] + (b[1] - a[1]) * 0.67;
+    ctx.strokeStyle = '#c9b06a';
+    ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    const ang = Math.atan2(y2 - y1, x2 - x1);
+    ctx.fillStyle = '#c9b06a';
+    ctx.beginPath();
+    ctx.moveTo(x2 + Math.cos(ang) * 4.5, y2 + Math.sin(ang) * 4.5);
+    ctx.lineTo(x2 + Math.cos(ang + 2.5) * 4.5, y2 + Math.sin(ang + 2.5) * 4.5);
+    ctx.lineTo(x2 + Math.cos(ang - 2.5) * 4.5, y2 + Math.sin(ang - 2.5) * 4.5);
+    ctx.closePath(); ctx.fill();
+  }
+  cyc.forEach((t, i) => {
+    const info = TYPES[t];
+    const x = pos[i][0], y = pos[i][1], w = 46, h = 15;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.roundRect(x - w / 2 + 1, y - h / 2 + 2, w, h, 7); ctx.fill();
+    ctx.fillStyle = info.color;
+    ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.fillRect(x - w / 2 + 6, y - h / 2 + 1, w - 12, 1);
+    txt(info.name, x, y - 5, info.ink || '#ffffff', 'center', 8);
+  });
+
+  ctx.fillStyle = '#2a3840';
+  ctx.fillRect(8, 128, 224, 1);
+  txt('화살표 방향은 이기는 쪽(1.5배), 반대는 불리(0.75배)', 120, 132, '#c8d0c4', 'center', 7);
+  txt('예: 스포츠→머슬→오프로드→클래식→전동→스포츠', 120, 144, '#8fa0a4', 'center', 7);
 }
 
 function carIcon(m, x, y) {
@@ -897,6 +942,10 @@ function drawDexDetail() {
 }
 
 function dexInput(act) {
+  if (UI.dex.mode === 'chart') {
+    if (act === 'b' || act === 'a' || act === 'left' || act === 'right') { UI.dex.mode = 'list'; Snd.play('cancel'); }
+    return;
+  }
   if (UI.dex.mode === 'detail') {
     if (act === 'b' || act === 'a') { UI.dex.mode = 'list'; Snd.play('cancel'); }
     return;
@@ -904,6 +953,7 @@ function dexInput(act) {
   if (act === 'up') { UI.dex.cursor = (UI.dex.cursor + CARS.length - 1) % CARS.length; Snd.play('cursor'); }
   else if (act === 'down') { UI.dex.cursor = (UI.dex.cursor + 1) % CARS.length; Snd.play('cursor'); }
   else if (act === 'a') { UI.dex.mode = 'detail'; Snd.play('select'); }
+  else if (act === 'right' || act === 'left') { UI.dex.mode = 'chart'; Snd.play('select'); }
   else if (act === 'b') { Snd.play('cancel'); G.mode = 'MENU'; }
 }
 
